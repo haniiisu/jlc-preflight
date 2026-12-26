@@ -41,6 +41,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional file path to write the report",
     )
+    review_cmd.add_argument(
+        "--live-bom",
+        action="store_true",
+        help="Query official JLCPCB Part Class (Basic/Extended) via live JLCEDA Pro bridge",
+    )
+    review_cmd.add_argument("--session", default=None, help="Optional session ID for --live-bom")
 
     fix_cmd = sub.add_parser(
         "fix",
@@ -62,6 +68,17 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
+
+    val_cmd = sub.add_parser(
+        "validate",
+        help="Validate all .esch2/.epcb2/.epan2 files in an .eprj3 folder via official CLI",
+    )
+    val_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
+    val_cmd.add_argument(
+        "--lenient",
+        action="store_true",
+        help="Downgrade missing required fields to warnings",
+    )
 
     live_cmd = sub.add_parser(
         "live-info", help="Fetch active project metadata from the running editor"
@@ -89,7 +106,21 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "review":
-            report = review_eprj3_dir(args.project_dir)
+            live_bom = None
+            if args.live_bom:
+                prelim = inspect_eprj3_dir(args.project_dir)
+                lcsc_ids = sorted(
+                    {
+                        c["lcsc_part"].upper()
+                        for doc in prelim["documents"]
+                        if doc["doc_type"] == "SCH_PAGE"
+                        for c in doc["components"]
+                        if c.get("add_into_bom") and c.get("lcsc_part")
+                    }
+                )
+                bridge = JlcEdaBridge()
+                live_bom = bridge.lookup_lcsc_parts(lcsc_ids, session_id=args.session)
+            report = review_eprj3_dir(args.project_dir, live_bom_info=live_bom)
             output = (
                 json.dumps(report.to_dict(), ensure_ascii=False, indent=2)
                 if args.format == "json"
@@ -133,6 +164,36 @@ def main(argv: list[str] | None = None) -> int:
             sessions = [asdict(s) for s in bridge.list_sessions()]
             print(json.dumps(sessions, ensure_ascii=False, indent=2))
             return 0
+
+        if args.command == "validate":
+            root = args.project_dir.resolve()
+            files = [
+                p
+                for p in sorted(root.rglob("*"))
+                if p.is_file() and p.suffix.lower() in (".esch2", ".epcb2", ".epan2")
+            ]
+            results = []
+            all_ok = True
+            for p in files:
+                res = bridge.validate_eprj3_file(str(p), lenient=args.lenient)
+                file_ok = bool(res.get("ok", False))
+                if not file_ok:
+                    all_ok = False
+                results.append(
+                    {
+                        "file": p.relative_to(root).as_posix(),
+                        "ok": file_ok,
+                        "summary": res.get("summary", {}),
+                    }
+                )
+            print(
+                json.dumps(
+                    {"ok": all_ok, "project_dir": str(root), "files": results},
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            return 0 if all_ok else 1
 
         if args.command == "live-info":
             info = bridge.get_current_project_info(session_id=args.session)

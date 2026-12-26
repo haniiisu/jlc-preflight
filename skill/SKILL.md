@@ -21,9 +21,11 @@ description: 嘉立创 EDA 专业版打板前「原理图防呆 + PCB/SMT 降本
   - 器件清单、位号、封装与 LCSC 编号（`Cxxxx`）
   - 网络连接关系与走线/过孔几何特征
 
-### Stage 2：双阶段审查
-1. **原理图防呆审查**：对照 `rules/schematic_rules.yaml` 核验接口保护、上拉/下拉、去耦电容与供电防呆。
-2. **PCB 与嘉立创 DFM/SMT 审查**：对照 `rules/pcb_dfm_rules.yaml` 核验载流线宽/过孔、丝印冲突、嘉立创标准叠层阻抗及基础库 BOM 降本机会。
+### Stage 2：双阶段审查（支持 `--live-bom` 在线精准核算 SMT 换料费）
+1. 运行 `python -m jlc_preflight.cli review <eprj3_dir> --live-bom`（离线环境去掉 `--live-bom`）：
+   - **原理图防呆**：`SCH-001` Type-C CC 下拉、`SCH-002` I2C 上拉、`SCH-003` 去耦电容、`SCH-004` 接口 ESD、`SCH-005` 未连线、`SCH-006` AMS1117 脉冲负载、`SCH-007` 外部电源防反接；
+   - **PCB & 嘉立创 SMT 降本**：`SYNC-001` 原理图↔PCB 一致性、`PCB-001` 线宽/布线、`PCB-002` 过孔工艺下限、`PCB-003` 多层板叠层、`PCB-004` 丝印压焊盘、`SMT-001` 缺失立创编号、`SMT-002` 实时查询 `JLCPCB Part Class` 核算 Basic/Extended 与预估换料费。
+2. 如需核验 `.eprj3` 源文件格式合法性，运行 `python -m jlc_preflight.cli validate <eprj3_dir>`。
 
 ### Stage 3：EDA 联动定位与确认式修复
 1. 输出结构化终审报告（按 `CRITICAL` / `WARNING` / `OPTIMIZE` 分级，附精确位号与整改建议）。

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Any
 from .parser import PRIMARY_DOC_TYPES, ComponentRecord, LogDocument, parse_v3_log_file
 
 # Curated subset of high-frequency JLCPCB SMT Basic Library LCSC part numbers.
-# Used for offline zero-network SMT cost-optimization hints (expandable via JSON/API).
+# Used as offline fallback when `--live-bom` is not enabled.
 JLC_BASIC_PARTS: dict[str, str] = {
     "C23186": "0603 5.1kΩ ±1%",
     "C21190": "0603 1kΩ ±1%",
@@ -35,6 +36,8 @@ JLC_BASIC_PARTS: dict[str, str] = {
     "C2128": "1N4148WS Switching Diode",
     "C7519": "USBLC6-2SC6 USB ESD",
 }
+
+JLC_EXTENDED_FEEDER_FEE_CNY = 20
 
 
 @dataclass
@@ -93,21 +96,24 @@ def _norm(text: str) -> str:
     return (text or "").strip().lower()
 
 
-def _is_resistor_value(comp: ComponentRecord, target_kohm: float, tol: float = 0.05) -> bool:
-    """Check if a component looks like a resistor with value near `target_kohm` kΩ."""
+def _parse_resistor_kohm(comp: ComponentRecord) -> float | None:
     if not comp.designator.upper().startswith("R"):
-        return False
+        return None
     raw = _norm(comp.value or comp.manufacturer_part)
-    # Match patterns like 5.1k, 5.1kΩ, 5k1, 5100, 5101
     m = re.search(r"(\d+(?:\.\d+)?)\s*k", raw)
     if m:
-        val = float(m.group(1))
-        return abs(val - target_kohm) <= target_kohm * tol
+        return float(m.group(1))
     m_k = re.search(r"(\d+)k(\d+)", raw)
     if m_k:
-        val = float(f"{m_k.group(1)}.{m_k.group(2)}")
-        return abs(val - target_kohm) <= target_kohm * tol
-    return False
+        return float(f"{m_k.group(1)}.{m_k.group(2)}")
+    return None
+
+
+def _is_resistor_value(comp: ComponentRecord, target_kohm: float, tol: float = 0.05) -> bool:
+    val = _parse_resistor_kohm(comp)
+    if val is None:
+        return False
+    return abs(val - target_kohm) <= target_kohm * tol
 
 
 def _is_decoupling_cap(comp: ComponentRecord) -> bool:
@@ -137,6 +143,44 @@ def _is_esd_tvs(comp: ComponentRecord) -> bool:
             "esd5",
         )
     )
+
+
+def _is_reverse_polarity_guard(comp: ComponentRecord) -> bool:
+    blob = _norm(f"{comp.designator} {comp.value} {comp.manufacturer_part}")
+    return any(
+        kw in blob
+        for kw in (
+            "ss14",
+            "ss24",
+            "ss34",
+            "ss54",
+            "b5819",
+            "1n5819",
+            "mbr",
+            "ao3401",
+            "si2301",
+            "pmos",
+            "lm66100",
+            "ideal diode",
+            "schottky",
+        )
+    )
+
+
+def _collect_schematic_nets(sch_docs: list[LogDocument]) -> set[str]:
+    nets: set[str] = set()
+    for doc in sch_docs:
+        for rec in doc.by_type("WIRE") + doc.by_type("NETLABEL") + doc.by_type("PORT"):
+            for key in ("net", "netName", "name", "value"):
+                val = rec.get(key)
+                if isinstance(val, str) and val.strip():
+                    nets.add(val.strip().upper())
+        for attr in doc.by_type("ATTR"):
+            if str(attr.get("key") or "").lower() in ("net", "name"):
+                val = attr.get("value")
+                if isinstance(val, str) and val.strip():
+                    nets.add(val.strip().upper())
+    return nets
 
 
 def _review_schematic(
@@ -191,6 +235,41 @@ def _review_schematic(
                 )
             )
 
+    # SCH-002: I2C pull-up resistor check
+    nets = _collect_schematic_nets(sch_docs)
+    has_i2c_net = any("SDA" in n or "SCL" in n or "I2C" in n for n in nets)
+    i2c_devices = [
+        c
+        for c in sch_comps
+        if any(
+            k in _norm(f"{c.manufacturer_part} {c.value}")
+            for k in ("ssd1306", "oled", "bmp280", "bme280", "sht30", "sht40", "mpu6050", "at24c", "ina219", "pcf8574", "ads1115")
+        )
+    ]
+    if has_i2c_net or i2c_devices:
+        pullup_candidates = [
+            c
+            for c in sch_comps
+            if (v := _parse_resistor_kohm(c)) is not None and 1.5 <= v <= 10.5
+        ]
+        if len(pullup_candidates) < 2:
+            findings.append(
+                Finding(
+                    rule_id="SCH-002",
+                    stage="schematic",
+                    severity="WARNING",
+                    title="I2C 总线（SDA/SCL）疑似缺少上拉电阻",
+                    detail=(
+                        f"检测到 I2C 网络或外设（{', '.join(c.designator for c in i2c_devices) or 'SDA/SCL'}），"
+                        f"但原理图中 1.5kΩ~10kΩ 电阻不足 2 颗（当前 {len(pullup_candidates)} 颗）。"
+                    ),
+                    suggestion="I2C 为开漏总线，请在 SDA 和 SCL 上各加 1 颗 2.2kΩ~4.7kΩ 上拉电阻（立创基础库推荐 C22837 / C22975）。",
+                    designators=[c.designator for c in i2c_devices],
+                    primitive_ids=[c.primitive_id for c in i2c_devices],
+                    domain="sch",
+                )
+            )
+
     # SCH-003: IC / MCU decoupling capacitor check (match U1/U2..., exclude USB1)
     ics = [c for c in sch_comps if re.match(r"^U\d+", c.designator.upper())]
     decoupling_caps = [c for c in sch_comps if _is_decoupling_cap(c)]
@@ -233,7 +312,7 @@ def _review_schematic(
                     f"检测到对外接口 {', '.join(c.designator for c in ext_ifaces)}，"
                     "但原理图中未发现 ESD/TVS 保护器件，热插拔或人体静电易击穿主控 IO。"
                 ),
-                suggestion="建议在 USB D+/D-/VBUS 或总线接口处就近增加 ESD 保护芯片（如立创基础库 USBLC6-2SC6 / C7519）。",
+                suggestion="建议在 USB D+/D-/VBUS 或总线接口处就近增加 ESD 保护芯片（如 USBLC6-2SC6 / C7519）。",
                 designators=[c.designator for c in ext_ifaces],
                 primitive_ids=[c.primitive_id for c in ext_ifaces],
                 domain="sch",
@@ -266,6 +345,33 @@ def _review_schematic(
             )
         )
 
+    # SCH-007: External DC / Battery reverse-polarity protection check
+    ext_power_conns = [
+        c
+        for c in sch_comps
+        if any(
+            k in _norm(f"{c.designator} {c.manufacturer_part} {c.value}")
+            for k in ("dc-005", "dc_in", "barrel", "xt30", "xt60", "kf301", "bat", "battery")
+        )
+    ]
+    if ext_power_conns and not any(_is_reverse_polarity_guard(c) for c in sch_comps):
+        findings.append(
+            Finding(
+                rule_id="SCH-007",
+                stage="schematic",
+                severity="WARNING",
+                title="外部直流/电池供电入口缺少防反接保护",
+                detail=(
+                    f"检测到外部供电接口 {', '.join(c.designator for c in ext_power_conns)}，"
+                    "但未检测到串联肖特基二极管（如 SS34）或 PMOS（如 AO3401）防反接电路。"
+                ),
+                suggestion="大电流场景推荐使用 PMOS 防反接电路，中小电流可串联基础库肖特基二极管 SS34（C81598）。",
+                designators=[c.designator for c in ext_power_conns],
+                primitive_ids=[c.primitive_id for c in ext_power_conns],
+                domain="sch",
+            )
+        )
+
     return findings
 
 
@@ -273,6 +379,7 @@ def _review_pcb_and_smt(
     sch_comps: list[ComponentRecord],
     pcb_docs: list[LogDocument],
     pcb_comps: list[ComponentRecord],
+    live_bom_info: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[list[Finding], dict[str, Any]]:
     findings: list[Finding] = []
     metrics: dict[str, Any] = {}
@@ -310,11 +417,13 @@ def _review_pcb_and_smt(
                 )
             )
 
-    # PCB-001 & PCB-002: Routing & Via completeness
+    # PCB-001, PCB-002, PCB-003, PCB-004
     active_pcbs = [d for d in pcb_docs if len(d.extract_components()) > 0]
     for pcb in active_pcbs:
         tracks = pcb.by_type("LINE") + pcb.by_type("TRACK") + pcb.by_type("ARC")
         vias = pcb.by_type("VIA")
+        pads = pcb.by_type("PAD")
+        texts = pcb.by_type("TEXT") + pcb.by_type("STRING")
         pad_nets = pcb.by_type("PAD_NET")
         layer_phys = pcb.by_type("LAYER_PHYS")
 
@@ -336,7 +445,6 @@ def _review_pcb_and_smt(
                 )
             )
         else:
-            # Check narrow tracks (< 6 mil = 0.15mm warning; JLC free 2-layer min is 5mil/4mil)
             narrow_tracks = [
                 t for t in tracks if isinstance(t.get("lineWidth"), (int, float)) and 0 < t["lineWidth"] < 5.0
             ]
@@ -353,6 +461,33 @@ def _review_pcb_and_smt(
                         domain="pcb",
                     )
                 )
+
+        # PCB-002: Via drill / annular ring process check (0.3mm ≈ 11.81 mil)
+        small_vias = []
+        for v in vias:
+            hole = v.get("holeDiameter", v.get("holeSize"))
+            outer = v.get("diameter", v.get("viaDiameter"))
+            if isinstance(hole, (int, float)) and 0 < hole < 11.8:
+                small_vias.append(v)
+            elif (
+                isinstance(hole, (int, float))
+                and isinstance(outer, (int, float))
+                and (outer - hole) / 2.0 < 3.5
+            ):
+                small_vias.append(v)
+        if small_vias:
+            findings.append(
+                Finding(
+                    rule_id="PCB-002",
+                    stage="pcb_dfm",
+                    severity="WARNING",
+                    title="存在小孔径或窄焊环过孔，可能触发工艺加价或钻偏风险",
+                    detail=f"在 {pcb.path.name} 中检测到 {len(small_vias)} 颗过孔孔径 < 0.3mm（11.8 mil）或单边焊环 < 3.5 mil。",
+                    suggestion="嘉立创常规免费工艺推荐 0.3mm/0.6mm（12/24 mil）过孔；大电流电源换层请使用多过孔阵列分流。",
+                    primitive_ids=[str(v.get("_id", "")) for v in small_vias[:10] if v.get("_id")],
+                    domain="pcb",
+                )
+            )
 
         # PCB-003: Stackup physical parameters check for multi-layer boards
         if len(layer_phys) >= 4:
@@ -377,6 +512,38 @@ def _review_pcb_and_smt(
                     )
                 )
 
+        # PCB-004: Silkscreen-on-pad proximity check (layer 3=TopSilk, 4=BotSilk vs 1=Top, 2=Bot, 11=Multi)
+        silk_collisions: list[str] = []
+        silk_side_map = {3: {1, 11}, 4: {2, 11}}
+        for txt in texts:
+            t_layer = txt.get("layerId")
+            tx, ty = txt.get("x"), txt.get("y")
+            if t_layer not in silk_side_map or not isinstance(tx, (int, float)) or not isinstance(ty, (int, float)):
+                continue
+            target_pad_layers = silk_side_map[t_layer]
+            for pad in pads:
+                px, py = pad.get("x"), pad.get("y")
+                if pad.get("layerId") not in target_pad_layers:
+                    continue
+                if isinstance(px, (int, float)) and isinstance(py, (int, float)):
+                    if math.hypot(tx - px, ty - py) < 15.0:
+                        if txt.get("_id"):
+                            silk_collisions.append(str(txt["_id"]))
+                        break
+        if silk_collisions:
+            findings.append(
+                Finding(
+                    rule_id="PCB-004",
+                    stage="pcb_dfm",
+                    severity="WARNING",
+                    title="检测到丝印文字与同侧焊盘过近（疑似丝印压焊盘）",
+                    detail=f"在 {pcb.path.name} 中发现 {len(silk_collisions)} 处丝印文字锚点距同侧焊盘中心 < 15 mil，制板时丝印将被阻焊削切导致位号残缺。",
+                    suggestion="调整丝印位置避开焊盘与过孔开窗，确保位号与极性标识清晰可读。",
+                    primitive_ids=silk_collisions[:10],
+                    domain="pcb",
+                )
+            )
+
     # SMT-001 & SMT-002: BOM LCSC completeness & JLC Basic Library cost optimization
     bom_comps = [c for c in sch_comps if c.add_into_bom]
     if bom_comps:
@@ -398,42 +565,96 @@ def _review_pcb_and_smt(
                 )
             )
 
-        unique_lcsc = sorted({c.lcsc_part.upper() for c in bom_comps if re.fullmatch(r"C\d+", c.lcsc_part.upper())})
-        known_basic = [code for code in unique_lcsc if code in JLC_BASIC_PARTS]
-        non_basic_codes = [code for code in unique_lcsc if code not in JLC_BASIC_PARTS]
-        metrics["bom_unique_lcsc"] = len(unique_lcsc)
-        metrics["bom_known_basic_count"] = len(known_basic)
-        metrics["bom_review_extended_count"] = len(non_basic_codes)
+        unique_lcsc = sorted(
+            {c.lcsc_part.upper() for c in bom_comps if re.fullmatch(r"C\d+", c.lcsc_part.upper())}
+        )
 
-        if non_basic_codes:
-            non_basic_comps = [
-                c for c in bom_comps if c.lcsc_part.upper() in non_basic_codes
+        if live_bom_info:
+            basic_codes = [
+                code
+                for code in unique_lcsc
+                if "basic" in _norm(str(live_bom_info.get(code, {}).get("partClass", "")))
             ]
-            items_desc = ", ".join(
-                f"{c.designator}({c.lcsc_part}/{c.manufacturer_part or c.value})"
-                for c in non_basic_comps[:8]
-            )
-            findings.append(
-                Finding(
-                    rule_id="SMT-002",
-                    stage="pcb_dfm",
-                    severity="OPTIMIZE",
-                    title="嘉立创 SMT 扩展库核验与降本提示",
-                    detail=(
-                        f"BOM 共 {len(unique_lcsc)} 种立创料号，其中 {len(known_basic)} 种已命中高频基础库，"
-                        f"其余 {len(non_basic_codes)} 种待确认是否为扩展库（若为扩展库每料号需额外换料费）：{items_desc}。"
-                    ),
-                    suggestion="常规阻容、二极管、通用 LDO 优先选用嘉立创 SMT 基础库料号，可将小批量贴片换料费降至最低。",
-                    designators=[c.designator for c in non_basic_comps],
-                    primitive_ids=[c.primitive_id for c in non_basic_comps],
-                    domain="sch",
+            extended_codes = [
+                code
+                for code in unique_lcsc
+                if "extended" in _norm(str(live_bom_info.get(code, {}).get("partClass", "")))
+            ]
+            unknown_codes = [
+                code for code in unique_lcsc if code not in basic_codes and code not in extended_codes
+            ]
+            est_fee = len(extended_codes) * JLC_EXTENDED_FEEDER_FEE_CNY
+            metrics["bom_source"] = "live_lcsc_api"
+            metrics["bom_unique_lcsc"] = len(unique_lcsc)
+            metrics["bom_basic_count"] = len(basic_codes)
+            metrics["bom_extended_count"] = len(extended_codes)
+            metrics["bom_unknown_count"] = len(unknown_codes)
+            metrics["estimated_extended_fee_cny"] = est_fee
+
+            if extended_codes:
+                ext_comps = [c for c in bom_comps if c.lcsc_part.upper() in extended_codes]
+                items_desc = ", ".join(
+                    f"{c.designator}({c.lcsc_part}/{c.manufacturer_part or c.value})"
+                    for c in ext_comps[:10]
                 )
-            )
+                findings.append(
+                    Finding(
+                        rule_id="SMT-002",
+                        stage="pcb_dfm",
+                        severity="OPTIMIZE",
+                        title=f"嘉立创 SMT 在线精准核算：{len(extended_codes)} 种扩展库料号（预估换料费约 ¥{est_fee}）",
+                        detail=(
+                            f"已通过嘉立创官方器件库实时核验 {len(unique_lcsc)} 种 BOM 料号："
+                            f"基础库 {len(basic_codes)} 种，扩展库 {len(extended_codes)} 种，未识别 {len(unknown_codes)} 种。"
+                            f"扩展库明细：{items_desc}。"
+                        ),
+                        suggestion="对非核心器件（常规阻容、二极管、通用接插件/LDO）优先替换为嘉立创 Basic Part，可直接省去对应 ¥20/种 换料费。",
+                        designators=[c.designator for c in ext_comps],
+                        primitive_ids=[c.primitive_id for c in ext_comps],
+                        domain="sch",
+                    )
+                )
+        else:
+            known_basic = [code for code in unique_lcsc if code in JLC_BASIC_PARTS]
+            non_basic_codes = [code for code in unique_lcsc if code not in JLC_BASIC_PARTS]
+            metrics["bom_source"] = "offline_curated"
+            metrics["bom_unique_lcsc"] = len(unique_lcsc)
+            metrics["bom_known_basic_count"] = len(known_basic)
+            metrics["bom_review_extended_count"] = len(non_basic_codes)
+
+            if non_basic_codes:
+                non_basic_comps = [
+                    c for c in bom_comps if c.lcsc_part.upper() in non_basic_codes
+                ]
+                items_desc = ", ".join(
+                    f"{c.designator}({c.lcsc_part}/{c.manufacturer_part or c.value})"
+                    for c in non_basic_comps[:8]
+                )
+                findings.append(
+                    Finding(
+                        rule_id="SMT-002",
+                        stage="pcb_dfm",
+                        severity="OPTIMIZE",
+                        title="嘉立创 SMT 扩展库核验与降本提示",
+                        detail=(
+                            f"BOM 共 {len(unique_lcsc)} 种立创料号，其中 {len(known_basic)} 种已命中本地高频基础库，"
+                            f"其余 {len(non_basic_codes)} 种待确认是否为扩展库（可追加 `--live-bom` 联网精确核算换料费）：{items_desc}。"
+                        ),
+                        suggestion="常规阻容、二极管、通用 LDO 优先选用嘉立创 SMT 基础库料号，可将小批量贴片换料费降至最低。",
+                        designators=[c.designator for c in non_basic_comps],
+                        primitive_ids=[c.primitive_id for c in non_basic_comps],
+                        domain="sch",
+                    )
+                )
 
     return findings, metrics
 
 
-def review_eprj3_dir(project_dir: str | Path) -> ReviewReport:
+def review_eprj3_dir(
+    project_dir: str | Path,
+    *,
+    live_bom_info: dict[str, dict[str, Any]] | None = None,
+) -> ReviewReport:
     """Run Stage 1 (Schematic) + Stage 2 (PCB/DFM/SMT) review on an `.eprj3` folder."""
     root = Path(project_dir).resolve()
     if not root.exists() or not root.is_dir():
@@ -469,7 +690,9 @@ def review_eprj3_dir(project_dir: str | Path) -> ReviewReport:
     pcb_comps = [c for d in pcb_docs for c in d.extract_components()]
 
     sch_findings = _review_schematic(sch_docs, sch_comps)
-    pcb_findings, metrics = _review_pcb_and_smt(sch_comps, pcb_docs, pcb_comps)
+    pcb_findings, metrics = _review_pcb_and_smt(
+        sch_comps, pcb_docs, pcb_comps, live_bom_info=live_bom_info
+    )
 
     severity_order = {"CRITICAL": 0, "WARNING": 1, "OPTIMIZE": 2}
     all_findings = sorted(
@@ -499,8 +722,14 @@ def format_markdown(report: ReviewReport) -> str:
         f"- **原理图文件**：{', '.join(f'`{f}`' for f in report.schematic_files) or '无'}（共 {report.schematic_component_count} 个器件）",
         f"- **PCB 文件**：{', '.join(f'`{f}`' for f in report.pcb_files) or '无'}（共 {report.pcb_component_count} 个封装）",
         f"- **审查结论**：🔴 CRITICAL `{counts['CRITICAL']}` ｜ 🟠 WARNING `{counts['WARNING']}` ｜ 🟢 OPTIMIZE `{counts['OPTIMIZE']}`",
-        "",
     ]
+    if report.metrics.get("bom_source") == "live_lcsc_api":
+        lines.append(
+            f"- **嘉立创 SMT 在线核算**：基础库 `{report.metrics.get('bom_basic_count', 0)}` 种 ｜ "
+            f"扩展库 `{report.metrics.get('bom_extended_count', 0)}` 种 ｜ "
+            f"预估换料费 `¥{report.metrics.get('estimated_extended_fee_cny', 0)}`"
+        )
+    lines.append("")
 
     if not report.findings:
         lines.append("✅ 未发现阻塞性防呆或 DFM 风险项，建议配合嘉立创 EDA 内置 DRC 完成最终投板核验。")

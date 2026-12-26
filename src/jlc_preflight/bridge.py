@@ -317,3 +317,73 @@ return {
             args={"lcscPart": lcsc_part, "x": x, "y": y, "rotation": rotation},
         )
         return result if isinstance(result, dict) else {"result": result}
+
+    def lookup_lcsc_parts(
+        self,
+        lcsc_ids: list[str],
+        *,
+        session_id: str | None = None,
+    ) -> dict[str, dict[str, Any]]:
+        """Query official JLCPCB Part Class (Basic/Extended) for LCSC IDs via live EDA."""
+        cleaned = sorted({c.strip().upper() for c in lcsc_ids if c and c.strip()})
+        if not cleaned:
+            return {}
+
+        code = """
+const { lcscIds } = __CLI__.args;
+const out = {};
+for (const code of lcscIds) {
+  try {
+    const res = await eda.lib_Device.getByLcscIds(code);
+    let item = null;
+    if (Array.isArray(res) && res.length > 0) {
+      item = res[0];
+    } else if (res && typeof res === 'object') {
+      item = res.uuid ? res : Object.values(res).flat().find((v) => v && v.uuid) || null;
+    }
+    if (item) {
+      const prop = item.otherProperty || {};
+      out[code] = {
+        found: true,
+        name: item.name || '',
+        manufacturer: prop['Manufacturer'] || '',
+        mpn: prop['Manufacturer Part'] || '',
+        footprint: prop['Supplier Footprint'] || '',
+        partClass: prop['JLCPCB Part Class'] || 'Unknown',
+      };
+    } else {
+      out[code] = { found: false, partClass: 'Unknown' };
+    }
+  } catch (err) {
+    out[code] = { found: false, partClass: 'Error', error: String(err) };
+  }
+}
+return out;
+""".strip()
+        result = self.invoke(
+            code,
+            session_id=session_id,
+            args={"lcscIds": cleaned},
+            timeout_ms=60000,
+        )
+        return result if isinstance(result, dict) else {}
+
+    def validate_eprj3_file(
+        self,
+        file_path: str,
+        *,
+        lenient: bool = False,
+        max_problems: int = 20,
+    ) -> dict[str, Any]:
+        """Run official `lceda-pro format validate` on a single `.esch2`/`.epcb2`/`.epan2` file."""
+        args = [
+            "format",
+            "validate",
+            "--file",
+            str(file_path).replace("\\", "/"),
+            "--max-problems",
+            str(max_problems),
+        ]
+        if lenient:
+            args.extend(["--lenient", "true"])
+        return self._run_json(args).get("value", {})
