@@ -9,6 +9,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .bridge import BridgeError, JlcEdaBridge
+from .fixer import apply_fix_plan, build_fix_plan
 from .parser import inspect_eprj3_dir
 from .reviewer import format_markdown, review_eprj3_dir
 
@@ -40,6 +41,24 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional file path to write the report",
     )
+
+    fix_cmd = sub.add_parser(
+        "fix",
+        help="Preview (dry-run) or apply confirmed schematic fixes in running editor",
+    )
+    fix_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
+    fix_cmd.add_argument(
+        "--rules",
+        nargs="+",
+        default=None,
+        help="Optional rule IDs to fix (e.g. SCH-001 SCH-004)",
+    )
+    fix_cmd.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually place components in the running JLCEDA Pro schematic (default: dry-run preview)",
+    )
+    fix_cmd.add_argument("--session", default=None, help="Optional session ID")
 
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
@@ -79,6 +98,29 @@ def main(argv: list[str] | None = None) -> int:
             if args.out:
                 args.out.write_text(output, encoding="utf-8")
             print(output)
+            return 0
+
+        if args.command == "fix":
+            report = review_eprj3_dir(args.project_dir)
+            only = set(args.rules) if args.rules else None
+            plan = build_fix_plan(report, only_rules=only)
+            if not args.apply:
+                print(
+                    json.dumps(
+                        {
+                            "mode": "dry-run",
+                            "hint": "确认方案无误后追加 --apply 即在当前打开的原理图中自动补放器件",
+                            "action_count": len(plan),
+                            "actions": [a.to_dict() for a in plan],
+                        },
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                )
+                return 0
+            bridge = JlcEdaBridge()
+            res = apply_fix_plan(bridge, plan, session_id=args.session)
+            print(json.dumps({"mode": "applied", **res}, ensure_ascii=False, indent=2))
             return 0
 
         bridge = JlcEdaBridge()

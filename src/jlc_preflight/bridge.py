@@ -253,3 +253,67 @@ return { selected, bounds };
             args={"primitiveIds": primitive_ids, "domain": domain, "tabId": tab_id},
         )
         return result if isinstance(result, dict) else {"result": result}
+
+    def place_schematic_part_by_lcsc(
+        self,
+        lcsc_part: str,
+        x: float,
+        y: float,
+        *,
+        rotation: float = 0,
+        session_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Search an exact LCSC part and place it on the active schematic sheet."""
+        code = """
+const { lcscPart, x, y, rotation } = __CLI__.args;
+const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+if (Array.isArray(pages) && pages.length > 0) {
+  await eda.dmt_EditorControl.openDocument(pages[0].uuid);
+}
+let device = null;
+try {
+  const byId = await eda.lib_Device.getByLcscIds(lcscPart);
+  if (Array.isArray(byId) && byId.length > 0) {
+    device = byId[0];
+  } else if (byId && typeof byId === 'object') {
+    device = byId.uuid ? byId : Object.values(byId).flat().find((v) => v && v.uuid) || null;
+  }
+} catch (_) {
+  device = null;
+}
+if (!device) {
+  const results = await eda.lib_Device.search(lcscPart, undefined, undefined, 2, 10, 1);
+  if (Array.isArray(results) && results.length > 0) {
+    device = results.find((r) => String(r.supplierId || '').toUpperCase() === lcscPart.toUpperCase()) || results[0];
+  }
+}
+if (!device) {
+  throw new Error('未在立创器件库中找到料号: ' + lcscPart);
+}
+const comp = await eda.sch_PrimitiveComponent.create(
+  device,
+  x,
+  y,
+  undefined,
+  rotation,
+  false,
+  true,
+  true
+);
+if (!comp) {
+  throw new Error('在当前原理图页放置器件失败，请确认已打开原理图标签页');
+}
+return {
+  primitiveId: comp.getState_PrimitiveId ? comp.getState_PrimitiveId() : null,
+  designator: comp.getState_Designator ? comp.getState_Designator() : null,
+  x: comp.getState_X ? comp.getState_X() : x,
+  y: comp.getState_Y ? comp.getState_Y() : y,
+  lcscPart,
+};
+""".strip()
+        result = self.invoke(
+            code,
+            session_id=session_id,
+            args={"lcscPart": lcsc_part, "x": x, "y": y, "rotation": rotation},
+        )
+        return result if isinstance(result, dict) else {"result": result}
