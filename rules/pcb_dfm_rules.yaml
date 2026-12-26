@@ -1,0 +1,24 @@
+# PCB 与嘉立创 DFM / SMT 降本审查规则库（初版骨架）
+version: "0.1"
+stage: pcb_dfm
+rules:
+  - id: PCB-001
+    name: 电源网络线宽与载流核验
+    severity: CRITICAL
+    description: 依据 IPC-2152 经验公式与 1oz 铜厚核验大电流电源走线宽度是否满足温升要求。
+  - id: PCB-002
+    name: 功率路径过孔载流与热焊盘检查
+    severity: WARNING
+    description: 大电流换层处应使用多过孔阵列分流，避免单颗小孔成为瓶颈。
+  - id: PCB-003
+    name: 嘉立创标准叠层高速阻抗线宽核验
+    severity: WARNING
+    description: 核验 USB 90Ω / 以太网 100Ω / RF 50Ω 等差分与单端走线是否匹配所选嘉立创叠层（如 JLC04161H-7628）。
+  - id: PCB-004
+    name: 丝印压焊盘与极性标识核验
+    severity: WARNING
+    description: 检查丝印层字符/外框是否覆盖 SMD 焊盘，以及二极管、电解电容、IC 一脚极性标识是否清晰。
+  - id: SMT-001
+    name: 嘉立创 SMT 基础库/扩展库 BOM 降本优化
+    severity: OPTIMIZE
+    description: 识别 BOM 中可替换为嘉立创基础库的常规阻容/二极管/LDO，减少扩展库换料费。

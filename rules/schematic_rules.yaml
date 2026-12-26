@@ -1,0 +1,24 @@
+# 原理图防呆审查规则库（初版骨架）
+version: "0.1"
+stage: schematic
+rules:
+  - id: SCH-001
+    name: Type-C CC 下拉电阻缺失检查
+    severity: CRITICAL
+    description: USB Type-C 作为受电端（UFP/Sink）时，CC1 与 CC2 须各自通过独立 5.1kΩ 电阻下拉至 GND，禁止共用单颗电阻。
+  - id: SCH-002
+    name: I2C 总线上拉电阻检查
+    severity: WARNING
+    description: I2C 的 SDA/SCL 网络须接合适阻值（常见 2.2kΩ~10kΩ）的上拉电阻至对应逻辑电平。
+  - id: SCH-003
+    name: 关键芯片电源引脚去耦电容检查
+    severity: WARNING
+    description: MCU/高速 IC 的 VDD/VCC 引脚应配置 100nF 去耦电容并尽量靠近引脚放置。
+  - id: SCH-004
+    name: 对外接口 ESD/TVS 保护检查
+    severity: WARNING
+    description: USB、RS485、CAN、按键等对外暴露接口建议配置 ESD/TVS 保护器件。
+  - id: SCH-005
+    name: MCU 复位与启动引脚配置检查
+    severity: CRITICAL
+    description: 检查 NRST/BOOT 等关键引脚是否悬空，避免上电无法启动或随机复位。
