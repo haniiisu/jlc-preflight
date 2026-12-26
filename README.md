@@ -25,7 +25,7 @@
 
 ```powershell
 # 1. 克隆仓库并进入目录
-git clone <your-repo-url>
+git clone https://github.com/haniiisu/jlc-preflight.git
 cd jlc-preflight
 
 # 2. 设置模块搜索路径并运行全部单元测试
