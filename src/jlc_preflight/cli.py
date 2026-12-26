@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
+from .bridge import BridgeError, JlcEdaBridge
 from .parser import inspect_eprj3_dir
 
 
@@ -20,12 +22,61 @@ def main(argv: list[str] | None = None) -> int:
     inspect_cmd = sub.add_parser("inspect", help="Inspect an unpacked .eprj3 folder")
     inspect_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
 
+    sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
+    sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
+
+    live_cmd = sub.add_parser(
+        "live-info", help="Fetch active project metadata from the running editor"
+    )
+    live_cmd.add_argument("--session", default=None, help="Optional session ID")
+
+    locate_cmd = sub.add_parser(
+        "locate", help="Highlight and zoom to primitive IDs in the running editor"
+    )
+    locate_cmd.add_argument("primitive_ids", nargs="+", help="One or more primitive IDs")
+    locate_cmd.add_argument(
+        "--domain",
+        choices=("sch", "pcb"),
+        default="sch",
+        help="Target editor domain (default: sch)",
+    )
+    locate_cmd.add_argument("--session", default=None, help="Optional session ID")
+
     args = parser.parse_args(argv)
 
-    if args.command == "inspect":
-        result = inspect_eprj3_dir(args.project_dir)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0
+    try:
+        if args.command == "inspect":
+            result = inspect_eprj3_dir(args.project_dir)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+
+        bridge = JlcEdaBridge()
+
+        if args.command == "doctor":
+            print(json.dumps(bridge.doctor(), ensure_ascii=False, indent=2))
+            return 0
+
+        if args.command == "sessions":
+            sessions = [asdict(s) for s in bridge.list_sessions()]
+            print(json.dumps(sessions, ensure_ascii=False, indent=2))
+            return 0
+
+        if args.command == "live-info":
+            info = bridge.get_current_project_info(session_id=args.session)
+            print(json.dumps(info, ensure_ascii=False, indent=2))
+            return 0
+
+        if args.command == "locate":
+            res = bridge.locate_primitives(
+                args.primitive_ids,
+                domain=args.domain,
+                session_id=args.session,
+            )
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+            return 0
+    except BridgeError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        return 2
 
     return 1
 
