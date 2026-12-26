@@ -1,0 +1,16 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","uuid":"case3-pcb-1","editVersion":"4.1.126"}|
+{"type":"META","id":"META","ticket":1}||{"title":"Case3_4Layer_HighSpeed_PCB"}|
+{"type":"COMPONENT","id":"p3_usb1","ticket":1}||{"x":100,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa1","ticket":1}||{"parentId":"p3_usb1","key":"Designator","value":"USB1"}|
+{"type":"COMPONENT","id":"p3_r1","ticket":1}||{"x":140,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa2","ticket":1}||{"parentId":"p3_r1","key":"Designator","value":"R1"}|
+{"type":"COMPONENT","id":"p3_r2","ticket":1}||{"x":160,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa3","ticket":1}||{"parentId":"p3_r2","key":"Designator","value":"R2"}|
+{"type":"COMPONENT","id":"p3_j1","ticket":1}||{"x":240,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa4","ticket":1}||{"parentId":"p3_j1","key":"Designator","value":"J1"}|
+{"type":"PAD_NET","id":"pn1","ticket":1}||{"padNet":"USB_DP"}|
+{"type":"PAD_NET","id":"pn2","ticket":1}||{"padNet":"USB_DM"}|
+{"type":"LAYER_PHYS","id":"lp1","ticket":1}||{"material":"FR-4","thickness":0.2}|
+{"type":"LAYER_PHYS","id":"lp2","ticket":1}||{"material":"","thickness":0}|
+{"type":"LAYER_PHYS","id":"lp3","ticket":1}||{"material":"","thickness":0}|
+{"type":"LAYER_PHYS","id":"lp4","ticket":1}||{"material":"","thickness":0}|

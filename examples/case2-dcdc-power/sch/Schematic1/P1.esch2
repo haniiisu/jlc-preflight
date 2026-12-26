@@ -1,0 +1,21 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SCH_PAGE","uuid":"case2-sch-p1","editVersion":"4.1.126"}|
+{"type":"META","id":"META","ticket":1}||{"title":"Case2_DCDC_Power_P1"}|
+{"type":"WIRE","id":"w1","ticket":1}||{"net":"VIN_12V"}|
+{"type":"WIRE","id":"w2","ticket":1}||{"net":"VOUT_5V"}|
+{"type":"COMPONENT","id":"c2_u1","ticket":1}||{"x":200,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a1","ticket":1}||{"parentId":"c2_u1","key":"Designator","value":"U1"}|
+{"type":"ATTR","id":"a2","ticket":1}||{"parentId":"c2_u1","key":"Manufacturer Part","value":"TPS54302DDCR"}|
+{"type":"ATTR","id":"a3","ticket":1}||{"parentId":"c2_u1","key":"Supplier Part","value":"C115358"}|
+{"type":"COMPONENT","id":"c2_l1","ticket":1}||{"x":320,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a4","ticket":1}||{"parentId":"c2_l1","key":"Designator","value":"L1"}|
+{"type":"ATTR","id":"a5","ticket":1}||{"parentId":"c2_l1","key":"Value","value":"10uH"}|
+{"type":"ATTR","id":"a6","ticket":1}||{"parentId":"c2_l1","key":"Manufacturer Part","value":"SWPA6045S100MT"}|
+{"type":"ATTR","id":"a7","ticket":1}||{"parentId":"c2_l1","key":"Supplier Part","value":""}|
+{"type":"COMPONENT","id":"c2_c1","ticket":1}||{"x":140,"y":260,"rotation":0}|
+{"type":"ATTR","id":"a8","ticket":1}||{"parentId":"c2_c1","key":"Designator","value":"C1"}|
+{"type":"ATTR","id":"a9","ticket":1}||{"parentId":"c2_c1","key":"Value","value":"10uF"}|
+{"type":"ATTR","id":"a10","ticket":1}||{"parentId":"c2_c1","key":"Supplier Part","value":"C19702"}|
+{"type":"COMPONENT","id":"c2_r1","ticket":1}||{"x":400,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a11","ticket":1}||{"parentId":"c2_r1","key":"Designator","value":"R1"}|
+{"type":"ATTR","id":"a12","ticket":1}||{"parentId":"c2_r1","key":"Value","value":"10kΩ"}|
+{"type":"ATTR","id":"a13","ticket":1}||{"parentId":"c2_r1","key":"Supplier Part","value":"C25804"}|

@@ -1,0 +1,51 @@
+[
+  {
+    "vendor": "Google",
+    "model": "gemini-2.5-flash",
+    "protocol": "openai",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "api_key_env": "GEMINI_API_KEY"
+  },
+  {
+    "vendor": "Anthropic",
+    "model": "claude-sonnet-4-5",
+    "protocol": "anthropic",
+    "base_url": "https://api.anthropic.com",
+    "api_key_env": "ANTHROPIC_API_KEY"
+  },
+  {
+    "vendor": "OpenAI",
+    "model": "gpt-4.1-mini",
+    "protocol": "openai",
+    "base_url": "https://api.openai.com/v1",
+    "api_key_env": "OPENAI_API_KEY"
+  },
+  {
+    "vendor": "DeepSeek",
+    "model": "deepseek-chat",
+    "protocol": "openai",
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key_env": "DEEPSEEK_API_KEY"
+  },
+  {
+    "vendor": "阿里云通义千问",
+    "model": "qwen-plus",
+    "protocol": "openai",
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "api_key_env": "DASHSCOPE_API_KEY"
+  },
+  {
+    "vendor": "智谱 AI",
+    "model": "glm-4-plus",
+    "protocol": "openai",
+    "base_url": "https://open.bigmodel.cn/api/paas/v4",
+    "api_key_env": "ZHIPU_API_KEY"
+  },
+  {
+    "vendor": "月之暗面",
+    "model": "moonshot-v1-8k",
+    "protocol": "openai",
+    "base_url": "https://api.moonshot.cn/v1",
+    "api_key_env": "MOONSHOT_API_KEY"
+  }
+]

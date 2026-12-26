@@ -1,0 +1,13 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","uuid":"case2-pcb-1","editVersion":"4.1.126"}|
+{"type":"META","id":"META","ticket":1}||{"title":"Case2_DCDC_Power_PCB"}|
+{"type":"COMPONENT","id":"p2_u1","ticket":1}||{"x":100,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa1","ticket":1}||{"parentId":"p2_u1","key":"Designator","value":"U1"}|
+{"type":"COMPONENT","id":"p2_l1","ticket":1}||{"x":160,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa2","ticket":1}||{"parentId":"p2_l1","key":"Designator","value":"L1"}|
+{"type":"COMPONENT","id":"p2_c1","ticket":1}||{"x":60,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa3","ticket":1}||{"parentId":"p2_c1","key":"Designator","value":"C1"}|
+{"type":"COMPONENT","id":"p2_r1","ticket":1}||{"x":220,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa4","ticket":1}||{"parentId":"p2_r1","key":"Designator","value":"R1"}|
+{"type":"PAD_NET","id":"pn1","ticket":1}||{"padNet":"VOUT_5V"}|
+{"type":"LINE","id":"t_narrow_1","ticket":1}||{"layerId":1,"lineWidth":3.5,"net":"VOUT_5V"}|
+{"type":"LINE","id":"t_ok_1","ticket":1}||{"layerId":1,"lineWidth":20.0,"net":"VIN_12V"}|

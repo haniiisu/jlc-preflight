@@ -1,0 +1,20 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SCH_PAGE","uuid":"case3-sch-p1","editVersion":"4.1.126"}|
+{"type":"META","id":"META","ticket":1}||{"title":"Case3_4Layer_HighSpeed_P1"}|
+{"type":"WIRE","id":"w1","ticket":1}||{"net":"USB_DP"}|
+{"type":"WIRE","id":"w2","ticket":1}||{"net":"USB_DM"}|
+{"type":"COMPONENT","id":"c3_usb1","ticket":1}||{"x":100,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a1","ticket":1}||{"parentId":"c3_usb1","key":"Designator","value":"USB1"}|
+{"type":"ATTR","id":"a2","ticket":1}||{"parentId":"c3_usb1","key":"Manufacturer Part","value":"TYPE-C 16PIN 2MD(073)"}|
+{"type":"ATTR","id":"a3","ticket":1}||{"parentId":"c3_usb1","key":"Supplier Part","value":"C2765186"}|
+{"type":"COMPONENT","id":"c3_r1","ticket":1}||{"x":180,"y":180,"rotation":0}|
+{"type":"ATTR","id":"a4","ticket":1}||{"parentId":"c3_r1","key":"Designator","value":"R1"}|
+{"type":"ATTR","id":"a5","ticket":1}||{"parentId":"c3_r1","key":"Value","value":"5.1kΩ"}|
+{"type":"ATTR","id":"a6","ticket":1}||{"parentId":"c3_r1","key":"Supplier Part","value":"C23186"}|
+{"type":"COMPONENT","id":"c3_r2","ticket":1}||{"x":180,"y":220,"rotation":0}|
+{"type":"ATTR","id":"a7","ticket":1}||{"parentId":"c3_r2","key":"Designator","value":"R2"}|
+{"type":"ATTR","id":"a8","ticket":1}||{"parentId":"c3_r2","key":"Value","value":"5.1kΩ"}|
+{"type":"ATTR","id":"a9","ticket":1}||{"parentId":"c3_r2","key":"Supplier Part","value":"C23186"}|
+{"type":"COMPONENT","id":"c3_j1","ticket":1}||{"x":320,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a10","ticket":1}||{"parentId":"c3_j1","key":"Designator","value":"J1"}|
+{"type":"ATTR","id":"a11","ticket":1}||{"parentId":"c3_j1","key":"Manufacturer Part","value":"HR911105A RJ45"}|
+{"type":"ATTR","id":"a12","ticket":1}||{"parentId":"c3_j1","key":"Supplier Part","value":"C12074"}|

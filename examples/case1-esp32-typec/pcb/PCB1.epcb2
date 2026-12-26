@@ -1,0 +1,12 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"PCB","uuid":"case1-pcb-1","editVersion":"4.1.126"}|
+{"type":"META","id":"META","ticket":1}||{"title":"Case1_ESP32_TypeC_PCB"}|
+{"type":"COMPONENT","id":"p1_usb1","ticket":1}||{"x":100,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa1","ticket":1}||{"parentId":"p1_usb1","key":"Designator","value":"USB1"}|
+{"type":"COMPONENT","id":"p1_r1","ticket":1}||{"x":150,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa2","ticket":1}||{"parentId":"p1_r1","key":"Designator","value":"R1"}|
+{"type":"COMPONENT","id":"p1_u1","ticket":1}||{"x":220,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa3","ticket":1}||{"parentId":"p1_u1","key":"Designator","value":"U1"}|
+{"type":"COMPONENT","id":"p1_c1","ticket":1}||{"x":260,"y":100,"layerId":1}|
+{"type":"ATTR","id":"pa4","ticket":1}||{"parentId":"p1_c1","key":"Designator","value":"C1"}|
+{"type":"PAD_NET","id":"pn1","ticket":1}||{"padNet":"VBUS"}|
+{"type":"LINE","id":"t1","ticket":1}||{"layerId":1,"lineWidth":15,"net":"VBUS"}|

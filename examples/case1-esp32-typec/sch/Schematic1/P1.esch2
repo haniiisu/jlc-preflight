@@ -1,0 +1,26 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SCH_PAGE","uuid":"case1-sch-p1","editVersion":"4.1.126"}|
+{"type":"META","id":"META","ticket":1}||{"title":"Case1_ESP32_TypeC_P1"}|
+{"type":"WIRE","id":"w1","ticket":1}||{"net":"VBUS"}|
+{"type":"WIRE","id":"w2","ticket":1}||{"net":"GND"}|
+{"type":"COMPONENT","id":"c1_usb1","ticket":1}||{"x":100,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a1","ticket":1}||{"parentId":"c1_usb1","key":"Designator","value":"USB1"}|
+{"type":"ATTR","id":"a2","ticket":1}||{"parentId":"c1_usb1","key":"Manufacturer Part","value":"TYPE-C 16PIN 2MD(073)"}|
+{"type":"ATTR","id":"a3","ticket":1}||{"parentId":"c1_usb1","key":"Supplier","value":"LCSC"}|
+{"type":"ATTR","id":"a4","ticket":1}||{"parentId":"c1_usb1","key":"Supplier Part","value":"C2765186"}|
+{"type":"COMPONENT","id":"c1_r1","ticket":1}||{"x":180,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a5","ticket":1}||{"parentId":"c1_r1","key":"Designator","value":"R1"}|
+{"type":"ATTR","id":"a6","ticket":1}||{"parentId":"c1_r1","key":"Value","value":"5.1kΩ"}|
+{"type":"ATTR","id":"a7","ticket":1}||{"parentId":"c1_r1","key":"Manufacturer Part","value":"0603WAF5101T5E"}|
+{"type":"ATTR","id":"a8","ticket":1}||{"parentId":"c1_r1","key":"Supplier Part","value":"C23186"}|
+{"type":"COMPONENT","id":"c1_u1","ticket":1}||{"x":300,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a9","ticket":1}||{"parentId":"c1_u1","key":"Designator","value":"U1"}|
+{"type":"ATTR","id":"a10","ticket":1}||{"parentId":"c1_u1","key":"Manufacturer Part","value":"AMS1117-3.3"}|
+{"type":"ATTR","id":"a11","ticket":1}||{"parentId":"c1_u1","key":"Supplier Part","value":"C6186"}|
+{"type":"COMPONENT","id":"c1_u2","ticket":1}||{"x":460,"y":200,"rotation":0}|
+{"type":"ATTR","id":"a12","ticket":1}||{"parentId":"c1_u2","key":"Designator","value":"U2"}|
+{"type":"ATTR","id":"a13","ticket":1}||{"parentId":"c1_u2","key":"Manufacturer Part","value":"ESP32-C3-MINI-1"}|
+{"type":"ATTR","id":"a14","ticket":1}||{"parentId":"c1_u2","key":"Supplier Part","value":"C2934560"}|
+{"type":"COMPONENT","id":"c1_c1","ticket":1}||{"x":360,"y":260,"rotation":0}|
+{"type":"ATTR","id":"a15","ticket":1}||{"parentId":"c1_c1","key":"Designator","value":"C1"}|
+{"type":"ATTR","id":"a16","ticket":1}||{"parentId":"c1_c1","key":"Value","value":"100nF"}|
+{"type":"ATTR","id":"a17","ticket":1}||{"parentId":"c1_c1","key":"Supplier Part","value":"C14663"}|
