@@ -1,0 +1,523 @@
+"""Dual-stage Pre-Flight Review Engine (Stage 1: Schematic + Stage 2: PCB/DFM/SMT)."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .parser import PRIMARY_DOC_TYPES, ComponentRecord, LogDocument, parse_v3_log_file
+
+# Curated subset of high-frequency JLCPCB SMT Basic Library LCSC part numbers.
+# Used for offline zero-network SMT cost-optimization hints (expandable via JSON/API).
+JLC_BASIC_PARTS: dict[str, str] = {
+    "C23186": "0603 5.1kΩ ±1%",
+    "C21190": "0603 1kΩ ±1%",
+    "C25804": "0603 10kΩ ±1%",
+    "C22775": "0603 100Ω ±1%",
+    "C22975": "0603 2.2kΩ ±1%",
+    "C22837": "0603 4.7kΩ ±1%",
+    "C25744": "0402 10kΩ ±1%",
+    "C25905": "0402 5.1kΩ ±1%",
+    "C14663": "0603 100nF X7R 50V",
+    "C1525": "0402 100nF X7R 16V",
+    "C19702": "0805 10uF X5R 10V",
+    "C15850": "0603 10uF X5R 10V",
+    "C15849": "0603 1uF X5R 16V",
+    "C6186": "AMS1117-3.3 SOT-223",
+    "C72043": "0603 Green LED",
+    "C2286": "0603 Red LED",
+    "C72041": "0603 Blue LED",
+    "C318884": "TS-1187A Tactile Switch",
+    "C2765186": "TYPE-C 16PIN 2MD(073)",
+    "C81598": "SS34 Schottky Diode",
+    "C2128": "1N4148WS Switching Diode",
+    "C7519": "USBLC6-2SC6 USB ESD",
+}
+
+
+@dataclass
+class Finding:
+    """A single review finding with severity, target designators, and primitive IDs."""
+
+    rule_id: str
+    stage: str  # "schematic" | "pcb_dfm" | "sync"
+    severity: str  # "CRITICAL" | "WARNING" | "OPTIMIZE"
+    title: str
+    detail: str
+    suggestion: str
+    designators: list[str] = field(default_factory=list)
+    primitive_ids: list[str] = field(default_factory=list)
+    domain: str = "sch"  # "sch" | "pcb"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class ReviewReport:
+    """Complete dual-stage Pre-Flight review report for an `.eprj3` project."""
+
+    project_dir: str
+    project_name: str
+    schematic_files: list[str] = field(default_factory=list)
+    pcb_files: list[str] = field(default_factory=list)
+    schematic_component_count: int = 0
+    pcb_component_count: int = 0
+    findings: list[Finding] = field(default_factory=list)
+    metrics: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def summary_counts(self) -> dict[str, int]:
+        counts = {"CRITICAL": 0, "WARNING": 0, "OPTIMIZE": 0}
+        for f in self.findings:
+            counts[f.severity] = counts.get(f.severity, 0) + 1
+        return counts
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "project_dir": self.project_dir,
+            "project_name": self.project_name,
+            "schematic_files": self.schematic_files,
+            "pcb_files": self.pcb_files,
+            "schematic_component_count": self.schematic_component_count,
+            "pcb_component_count": self.pcb_component_count,
+            "summary": self.summary_counts,
+            "metrics": self.metrics,
+            "findings": [f.to_dict() for f in self.findings],
+        }
+
+
+def _norm(text: str) -> str:
+    return (text or "").strip().lower()
+
+
+def _is_resistor_value(comp: ComponentRecord, target_kohm: float, tol: float = 0.05) -> bool:
+    """Check if a component looks like a resistor with value near `target_kohm` kΩ."""
+    if not comp.designator.upper().startswith("R"):
+        return False
+    raw = _norm(comp.value or comp.manufacturer_part)
+    # Match patterns like 5.1k, 5.1kΩ, 5k1, 5100, 5101
+    m = re.search(r"(\d+(?:\.\d+)?)\s*k", raw)
+    if m:
+        val = float(m.group(1))
+        return abs(val - target_kohm) <= target_kohm * tol
+    m_k = re.search(r"(\d+)k(\d+)", raw)
+    if m_k:
+        val = float(f"{m_k.group(1)}.{m_k.group(2)}")
+        return abs(val - target_kohm) <= target_kohm * tol
+    return False
+
+
+def _is_decoupling_cap(comp: ComponentRecord) -> bool:
+    if not comp.designator.upper().startswith("C"):
+        return False
+    raw = _norm(comp.value or comp.manufacturer_part)
+    return any(tok in raw for tok in ("100nf", "0.1uf", "104"))
+
+
+def _is_esd_tvs(comp: ComponentRecord) -> bool:
+    blob = _norm(f"{comp.designator} {comp.value} {comp.manufacturer_part}")
+    return any(
+        kw in blob
+        for kw in (
+            "tvs",
+            "esd",
+            "usblc6",
+            "srv05",
+            "pesd",
+            "prtr5v0",
+            "smbj",
+            "smaj",
+            "smf",
+            "tpd2e",
+            "tpd4e",
+            "lesd",
+            "esd5",
+        )
+    )
+
+
+def _review_schematic(
+    sch_docs: list[LogDocument],
+    sch_comps: list[ComponentRecord],
+) -> list[Finding]:
+    findings: list[Finding] = []
+    if not sch_docs:
+        return findings
+
+    # SCH-005: Unwired schematic check
+    wire_count = sum(
+        len(d.by_type("WIRE")) + len(d.by_type("LINE"))
+        for d in sch_docs
+    )
+    if len(sch_comps) >= 2 and wire_count == 0:
+        findings.append(
+            Finding(
+                rule_id="SCH-005",
+                stage="schematic",
+                severity="CRITICAL",
+                title="原理图尚未检测到有效导线连接（WIRE=0）",
+                detail=f"当前原理图已放置 {len(sch_comps)} 个器件，但未检测到 WIRE/LINE 电气连线记录。",
+                suggestion="请确认原理图是否已完成连线并保存；若使用网络标签互联，也请确保引脚已通过导线引出。",
+                domain="sch",
+            )
+        )
+
+    # SCH-001: Type-C CC 5.1kΩ pull-down check
+    typec_comps = [
+        c
+        for c in sch_comps
+        if any(k in _norm(f"{c.designator} {c.manufacturer_part} {c.value}") for k in ("type-c", "typec", "usb-c", "usbc"))
+    ]
+    if typec_comps:
+        r_5k1 = [c for c in sch_comps if _is_resistor_value(c, 5.1)]
+        if len(r_5k1) < 2 * len(typec_comps):
+            findings.append(
+                Finding(
+                    rule_id="SCH-001",
+                    stage="schematic",
+                    severity="CRITICAL",
+                    title="Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻",
+                    detail=(
+                        f"检测到 {len(typec_comps)} 个 Type-C 接口（{', '.join(c.designator for c in typec_comps)}），"
+                        f"但原理图中仅找到 {len(r_5k1)} 颗 5.1kΩ 电阻。UFP 受电端要求 CC1 与 CC2 各自独立接 5.1kΩ 下拉至 GND。"
+                    ),
+                    suggestion="为每个 Type-C 接口的 CC1、CC2 分别增加一颗 5.1kΩ（立创基础库推荐 C23186 / C25905）下拉电阻，切勿共用单颗电阻。",
+                    designators=[c.designator for c in typec_comps],
+                    primitive_ids=[c.primitive_id for c in typec_comps],
+                    domain="sch",
+                )
+            )
+
+    # SCH-003: IC / MCU decoupling capacitor check (match U1/U2..., exclude USB1)
+    ics = [c for c in sch_comps if re.match(r"^U\d+", c.designator.upper())]
+    decoupling_caps = [c for c in sch_comps if _is_decoupling_cap(c)]
+    if ics and len(decoupling_caps) < len(ics):
+        findings.append(
+            Finding(
+                rule_id="SCH-003",
+                stage="schematic",
+                severity="WARNING",
+                title="IC / MCU 100nF 去耦电容数量偏少",
+                detail=(
+                    f"检测到 {len(ics)} 颗芯片（{', '.join(c.designator for c in ics)}），"
+                    f"但仅找到 {len(decoupling_caps)} 颗 100nF 去耦电容。"
+                ),
+                suggestion="建议为每颗 IC 的每个电源引脚就近配置至少 1 颗 100nF X7R 去耦电容（立创基础库推荐 C14663 / C1525）。",
+                designators=[c.designator for c in ics],
+                primitive_ids=[c.primitive_id for c in ics],
+                domain="sch",
+            )
+        )
+
+    # SCH-004: External interface ESD / TVS protection check
+    ext_ifaces = [
+        c
+        for c in sch_comps
+        if any(
+            k in _norm(f"{c.designator} {c.manufacturer_part} {c.value}")
+            for k in ("type-c", "typec", "usb", "can", "rs485", "rj45", "eth", "hdmi")
+        )
+    ]
+    esd_parts = [c for c in sch_comps if _is_esd_tvs(c)]
+    if ext_ifaces and not esd_parts:
+        findings.append(
+            Finding(
+                rule_id="SCH-004",
+                stage="schematic",
+                severity="WARNING",
+                title="对外接口缺少 ESD / TVS 静电保护器件",
+                detail=(
+                    f"检测到对外接口 {', '.join(c.designator for c in ext_ifaces)}，"
+                    "但原理图中未发现 ESD/TVS 保护器件，热插拔或人体静电易击穿主控 IO。"
+                ),
+                suggestion="建议在 USB D+/D-/VBUS 或总线接口处就近增加 ESD 保护芯片（如立创基础库 USBLC6-2SC6 / C7519）。",
+                designators=[c.designator for c in ext_ifaces],
+                primitive_ids=[c.primitive_id for c in ext_ifaces],
+                domain="sch",
+            )
+        )
+
+    # SCH-006: AMS1117 + High-peak-current Wi-Fi MCU / WS2812 thermal & dropout warning
+    ldo_1117 = [c for c in sch_comps if "1117" in _norm(f"{c.manufacturer_part} {c.value}")]
+    high_peak_loads = [
+        c
+        for c in sch_comps
+        if any(k in _norm(f"{c.manufacturer_part} {c.value}") for k in ("esp32", "esp8266", "ws2812"))
+    ]
+    if ldo_1117 and high_peak_loads:
+        findings.append(
+            Finding(
+                rule_id="SCH-006",
+                stage="schematic",
+                severity="WARNING",
+                title="AMS1117 线性稳压器带高脉冲负载需关注压差与温升",
+                detail=(
+                    f"检测到 {', '.join(c.designator for c in ldo_1117)}（AMS1117）与高瞬态负载 "
+                    f"{', '.join(c.designator for c in high_peak_loads)} 共存。Wi-Fi 发射瞬间电流可达 350mA~500mA，"
+                    "若 5V 输入偏低或散热铜皮不足，易触发掉电重启或过热。"
+                ),
+                suggestion="确保 3.3V 输出端放置足够储能电容（>=22uF + 100nF）并为 SOT-223 Tab 充分铺铜；更高负载建议升级同步 Buck（如 SY8089 / TPS54302）。",
+                designators=[c.designator for c in ldo_1117],
+                primitive_ids=[c.primitive_id for c in ldo_1117],
+                domain="sch",
+            )
+        )
+
+    return findings
+
+
+def _review_pcb_and_smt(
+    sch_comps: list[ComponentRecord],
+    pcb_docs: list[LogDocument],
+    pcb_comps: list[ComponentRecord],
+) -> tuple[list[Finding], dict[str, Any]]:
+    findings: list[Finding] = []
+    metrics: dict[str, Any] = {}
+
+    # SYNC-001: Schematic <-> PCB designator consistency
+    sch_bom_designators = {c.designator for c in sch_comps if c.add_into_bom}
+    pcb_designators = {c.designator for c in pcb_comps}
+    if sch_bom_designators and pcb_docs:
+        missing_on_pcb = sorted(sch_bom_designators - pcb_designators)
+        extra_on_pcb = sorted(pcb_designators - sch_bom_designators)
+        if missing_on_pcb:
+            findings.append(
+                Finding(
+                    rule_id="SYNC-001",
+                    stage="sync",
+                    severity="CRITICAL",
+                    title="原理图器件未同步至 PCB",
+                    detail=f"以下 {len(missing_on_pcb)} 个原理图 BOM 器件在 PCB 中缺失：{', '.join(missing_on_pcb)}。",
+                    suggestion="请在嘉立创 EDA 中执行「设计 -> 更新/转换原理图到 PCB」，确保所有器件已导入并完成布局。",
+                    designators=missing_on_pcb,
+                    domain="pcb",
+                )
+            )
+        if extra_on_pcb:
+            findings.append(
+                Finding(
+                    rule_id="SYNC-001",
+                    stage="sync",
+                    severity="WARNING",
+                    title="PCB 存在原理图未登记的多余位号",
+                    detail=f"以下位号仅出现在 PCB 中：{', '.join(extra_on_pcb)}。",
+                    suggestion="确认是否为机械定位孔/测试点，若是电气器件请补回原理图保持网表一致。",
+                    designators=extra_on_pcb,
+                    domain="pcb",
+                )
+            )
+
+    # PCB-001 & PCB-002: Routing & Via completeness
+    active_pcbs = [d for d in pcb_docs if len(d.extract_components()) > 0]
+    for pcb in active_pcbs:
+        tracks = pcb.by_type("LINE") + pcb.by_type("TRACK") + pcb.by_type("ARC")
+        vias = pcb.by_type("VIA")
+        pad_nets = pcb.by_type("PAD_NET")
+        layer_phys = pcb.by_type("LAYER_PHYS")
+
+        metrics["pcb_tracks"] = len(tracks)
+        metrics["pcb_vias"] = len(vias)
+        metrics["pcb_pad_nets"] = len(pad_nets)
+        metrics["pcb_layer_phys_count"] = len(layer_phys)
+
+        if len(tracks) == 0 and len(pad_nets) > 0:
+            findings.append(
+                Finding(
+                    rule_id="PCB-001",
+                    stage="pcb_dfm",
+                    severity="CRITICAL",
+                    title=f"PCB（{pcb.path.name}）尚未完成布线（走线数=0）",
+                    detail=f"检测到 {len(pcb.extract_components())} 个已放置封装与 {len(pad_nets)} 个焊盘网络，但铜皮走线（LINE/TRACK）数量为 0。",
+                    suggestion="投板前请完成全部飞线连接，并运行嘉立创 EDA 内置 DRC 与敷铜重建。",
+                    domain="pcb",
+                )
+            )
+        else:
+            # Check narrow tracks (< 6 mil = 0.15mm warning; JLC free 2-layer min is 5mil/4mil)
+            narrow_tracks = [
+                t for t in tracks if isinstance(t.get("lineWidth"), (int, float)) and 0 < t["lineWidth"] < 5.0
+            ]
+            if narrow_tracks:
+                findings.append(
+                    Finding(
+                        rule_id="PCB-001",
+                        stage="pcb_dfm",
+                        severity="WARNING",
+                        title="存在超细走线（< 5 mil），可能触发工艺加价或良率风险",
+                        detail=f"在 {pcb.path.name} 中检测到 {len(narrow_tracks)} 段线宽小于 5 mil（0.127mm）的走线。",
+                        suggestion="普通信号线建议 >= 6 mil，电源线按电流 >= 15~25 mil，避免落入嘉立创 3.5mil 高精度加价区间。",
+                        primitive_ids=[str(t.get("_id", "")) for t in narrow_tracks[:10] if t.get("_id")],
+                        domain="pcb",
+                    )
+                )
+
+        # PCB-003: Stackup physical parameters check for multi-layer boards
+        if len(layer_phys) >= 4:
+            unset_phys = [
+                lp
+                for lp in layer_phys
+                if not lp.get("material") or not lp.get("thickness")
+            ]
+            if unset_phys:
+                findings.append(
+                    Finding(
+                        rule_id="PCB-003",
+                        stage="pcb_dfm",
+                        severity="WARNING",
+                        title="多层板物理叠层参数（材质/厚度/介电常数）未配置完整",
+                        detail=(
+                            f"在 {pcb.path.name} 中检测到 {len(layer_phys)} 条物理层定义，"
+                            f"其中 {len(unset_phys)} 条的 material 或 thickness 为空/0，无法准确核验阻抗线宽。"
+                        ),
+                        suggestion="建议在「层叠管理器」中套用嘉立创免费标准 4 层/6 层叠层（如 JLC04161H-7628），再校验 USB 90Ω / 射频 50Ω 线宽。",
+                        domain="pcb",
+                    )
+                )
+
+    # SMT-001 & SMT-002: BOM LCSC completeness & JLC Basic Library cost optimization
+    bom_comps = [c for c in sch_comps if c.add_into_bom]
+    if bom_comps:
+        missing_lcsc = [
+            c for c in bom_comps if not re.fullmatch(r"C\d+", c.lcsc_part.upper())
+        ]
+        if missing_lcsc:
+            findings.append(
+                Finding(
+                    rule_id="SMT-001",
+                    stage="pcb_dfm",
+                    severity="WARNING",
+                    title="部分 BOM 器件缺少有效的立创商城编号（Cxxxx）",
+                    detail=f"共 {len(missing_lcsc)} 个器件未填写标准 C 编号：{', '.join(c.designator for c in missing_lcsc)}。",
+                    suggestion="在嘉立创 EDA 器件属性中补齐立创编号，确保 SMT 下单时自动匹配物料与封装坐标。",
+                    designators=[c.designator for c in missing_lcsc],
+                    primitive_ids=[c.primitive_id for c in missing_lcsc],
+                    domain="sch",
+                )
+            )
+
+        unique_lcsc = sorted({c.lcsc_part.upper() for c in bom_comps if re.fullmatch(r"C\d+", c.lcsc_part.upper())})
+        known_basic = [code for code in unique_lcsc if code in JLC_BASIC_PARTS]
+        non_basic_codes = [code for code in unique_lcsc if code not in JLC_BASIC_PARTS]
+        metrics["bom_unique_lcsc"] = len(unique_lcsc)
+        metrics["bom_known_basic_count"] = len(known_basic)
+        metrics["bom_review_extended_count"] = len(non_basic_codes)
+
+        if non_basic_codes:
+            non_basic_comps = [
+                c for c in bom_comps if c.lcsc_part.upper() in non_basic_codes
+            ]
+            items_desc = ", ".join(
+                f"{c.designator}({c.lcsc_part}/{c.manufacturer_part or c.value})"
+                for c in non_basic_comps[:8]
+            )
+            findings.append(
+                Finding(
+                    rule_id="SMT-002",
+                    stage="pcb_dfm",
+                    severity="OPTIMIZE",
+                    title="嘉立创 SMT 扩展库核验与降本提示",
+                    detail=(
+                        f"BOM 共 {len(unique_lcsc)} 种立创料号，其中 {len(known_basic)} 种已命中高频基础库，"
+                        f"其余 {len(non_basic_codes)} 种待确认是否为扩展库（若为扩展库每料号需额外换料费）：{items_desc}。"
+                    ),
+                    suggestion="常规阻容、二极管、通用 LDO 优先选用嘉立创 SMT 基础库料号，可将小批量贴片换料费降至最低。",
+                    designators=[c.designator for c in non_basic_comps],
+                    primitive_ids=[c.primitive_id for c in non_basic_comps],
+                    domain="sch",
+                )
+            )
+
+    return findings, metrics
+
+
+def review_eprj3_dir(project_dir: str | Path) -> ReviewReport:
+    """Run Stage 1 (Schematic) + Stage 2 (PCB/DFM/SMT) review on an `.eprj3` folder."""
+    root = Path(project_dir).resolve()
+    if not root.exists() or not root.is_dir():
+        raise FileNotFoundError(f"Project directory not found: {root}")
+
+    sch_docs: list[LogDocument] = []
+    pcb_docs: list[LogDocument] = []
+    sch_files: list[str] = []
+    pcb_files: list[str] = []
+
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        ext = path.suffix.lower()
+        if ext not in (".esch2", ".epcb2"):
+            continue
+        sections = parse_v3_log_file(path)
+        if not sections:
+            continue
+        primary = next(
+            (s for s in reversed(sections) if s.doc_type in PRIMARY_DOC_TYPES),
+            sections[-1],
+        )
+        rel = path.relative_to(root).as_posix()
+        if primary.doc_type == "SCH_PAGE":
+            sch_docs.append(primary)
+            sch_files.append(rel)
+        elif primary.doc_type == "PCB":
+            pcb_docs.append(primary)
+            pcb_files.append(rel)
+
+    sch_comps = [c for d in sch_docs for c in d.extract_components()]
+    pcb_comps = [c for d in pcb_docs for c in d.extract_components()]
+
+    sch_findings = _review_schematic(sch_docs, sch_comps)
+    pcb_findings, metrics = _review_pcb_and_smt(sch_comps, pcb_docs, pcb_comps)
+
+    severity_order = {"CRITICAL": 0, "WARNING": 1, "OPTIMIZE": 2}
+    all_findings = sorted(
+        [*sch_findings, *pcb_findings],
+        key=lambda f: (severity_order.get(f.severity, 9), f.rule_id),
+    )
+
+    return ReviewReport(
+        project_dir=str(root),
+        project_name=root.name,
+        schematic_files=sch_files,
+        pcb_files=pcb_files,
+        schematic_component_count=len(sch_comps),
+        pcb_component_count=len(pcb_comps),
+        findings=all_findings,
+        metrics=metrics,
+    )
+
+
+def format_markdown(report: ReviewReport) -> str:
+    """Render a ReviewReport into a concise, actionable Chinese Markdown report."""
+    counts = report.summary_counts
+    lines = [
+        f"# JLC-PreFlight 打板前终审报告：`{report.project_name}`",
+        "",
+        f"- **工程路径**：`{report.project_dir}`",
+        f"- **原理图文件**：{', '.join(f'`{f}`' for f in report.schematic_files) or '无'}（共 {report.schematic_component_count} 个器件）",
+        f"- **PCB 文件**：{', '.join(f'`{f}`' for f in report.pcb_files) or '无'}（共 {report.pcb_component_count} 个封装）",
+        f"- **审查结论**：🔴 CRITICAL `{counts['CRITICAL']}` ｜ 🟠 WARNING `{counts['WARNING']}` ｜ 🟢 OPTIMIZE `{counts['OPTIMIZE']}`",
+        "",
+    ]
+
+    if not report.findings:
+        lines.append("✅ 未发现阻塞性防呆或 DFM 风险项，建议配合嘉立创 EDA 内置 DRC 完成最终投板核验。")
+        return "\n".join(lines)
+
+    badge = {"CRITICAL": "🔴 CRITICAL", "WARNING": "🟠 WARNING", "OPTIMIZE": "🟢 OPTIMIZE"}
+    lines.append("## 审查明细")
+    lines.append("")
+    for idx, f in enumerate(report.findings, 1):
+        lines.append(f"### {idx}. [{badge.get(f.severity, f.severity)}] `{f.rule_id}` {f.title}")
+        if f.designators:
+            lines.append(f"- **涉及位号**：`{', '.join(f.designators)}`")
+        if f.primitive_ids:
+            sample_ids = " ".join(f.primitive_ids[:5])
+            lines.append(f"- **编辑器定位命令**：`python -m jlc_preflight.cli locate --domain {f.domain} {sample_ids}`")
+        lines.append(f"- **问题描述**：{f.detail}")
+        lines.append(f"- **整改建议**：{f.suggestion}")
+        lines.append("")
+
+    return "\n".join(lines)

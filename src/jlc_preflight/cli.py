@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .bridge import BridgeError, JlcEdaBridge
 from .parser import inspect_eprj3_dir
+from .reviewer import format_markdown, review_eprj3_dir
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,6 +22,24 @@ def main(argv: list[str] | None = None) -> int:
 
     inspect_cmd = sub.add_parser("inspect", help="Inspect an unpacked .eprj3 folder")
     inspect_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
+
+    review_cmd = sub.add_parser(
+        "review",
+        help="Run Stage 1 (Schematic) + Stage 2 (PCB/DFM/SMT) pre-flight review",
+    )
+    review_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
+    review_cmd.add_argument(
+        "--format",
+        choices=("md", "json"),
+        default="md",
+        help="Output format (default: md)",
+    )
+    review_cmd.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Optional file path to write the report",
+    )
 
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
@@ -50,6 +69,18 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
 
+        if args.command == "review":
+            report = review_eprj3_dir(args.project_dir)
+            output = (
+                json.dumps(report.to_dict(), ensure_ascii=False, indent=2)
+                if args.format == "json"
+                else format_markdown(report)
+            )
+            if args.out:
+                args.out.write_text(output, encoding="utf-8")
+            print(output)
+            return 0
+
         bridge = JlcEdaBridge()
 
         if args.command == "doctor":
@@ -75,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(res, ensure_ascii=False, indent=2))
             return 0
     except BridgeError as exc:
-        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        print(
+            json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False),
+            file=sys.stderr,
+        )
         return 2
 
     return 1
