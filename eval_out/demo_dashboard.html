@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JLC-PreFlight 终审看板 - case1-esp32-typec</title>
+<style>
+  :root { --bg:#0b1120; --panel:#111827; --border:#1f2937; --text:#e5e7eb; --muted:#94a3b8; --accent:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  .wrap { max-width:1120px; margin:0 auto; padding:28px 20px 60px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; border-bottom:1px solid var(--border); padding-bottom:18px; }
+  h1 { margin:0; font-size:24px; color:#f8fafc; }
+  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  .tag { display:inline-block; background:#1e293b; color:var(--accent); border:1px solid #334155; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-bottom:24px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }
+  .card h3 { margin:0 0 8px; font-size:13px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .big-score { font-size:40px; font-weight:800; color:#ef4444; line-height:1.1; }
+  .bar-bg { background:#1f2937; height:10px; border-radius:999px; overflow:hidden; margin:10px 0; }
+  .bar-fill { background:linear-gradient(90deg,#10b981,#38bdf8); height:100%; width:80%; }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:20px; }
+  .panel h2 { margin:0 0 14px; font-size:17px; color:#f8fafc; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .fbtn { background:#1e293b; color:var(--text); border:1px solid #334155; padding:6px 14px; border-radius:8px; cursor:pointer; font-size:13px; }
+  .fbtn.active { background:var(--accent); color:#0b1120; font-weight:700; border-color:var(--accent); }
+  .finding-card { border:1px solid var(--border); border-left:4px solid #64748b; border-radius:10px; padding:14px 16px; margin-bottom:12px; background:#0f172a; }
+  .sev-critical { border-left-color:#ef4444; }
+  .sev-warning { border-left-color:#f59e0b; }
+  .sev-optimize { border-left-color:#10b981; }
+  .finding-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; }
+  .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; }
+  .badge-critical { background:rgba(239,68,68,.18); color:#fca5a5; }
+  .badge-warning { background:rgba(245,158,11,.18); color:#fcd34d; }
+  .badge-optimize { background:rgba(16,185,129,.18); color:#6ee7b7; }
+  .rule-id { font-family:monospace; color:var(--accent); font-weight:700; font-size:13px; }
+  .finding-title { font-weight:700; color:#f8fafc; }
+  .chip { font-size:12px; background:#1e293b; color:#cbd5e1; padding:2px 8px; border-radius:6px; margin-left:auto; }
+  .finding-detail,.finding-sugg { margin:4px 0; font-size:14px; color:#cbd5e1; }
+  .cmd-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#020617; border:1px solid #1e293b; padding:8px 10px; border-radius:8px; margin-top:8px; overflow-x:auto; }
+  .cmd-row code { font-size:12px; color:#7dd3fc; white-space:nowrap; }
+  .copy-btn { background:#1e293b; color:#f8fafc; border:1px solid #334155; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; flex-shrink:0; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:600; }
+  .ai-box { white-space:pre-wrap; font-family:inherit; background:#020617; border:1px solid #1e293b; border-radius:10px; padding:16px; font-size:14px; color:#e2e8f0; margin:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>JLC-PreFlight 打板前终审仪表盘 · case1-esp32-typec</h1>
+      <div class="sub">工程路径：C:\Users\LEGION\.gemini\antigravity\scratch\jlc-preflight\examples\case1-esp32-typec ｜ 原理图 5 器件 ｜ PCB 4 封装 ｜ 网表 0 网络（none）</div>
+    </div>
+    <span class="tag">#嘉立创EDA AI生态热身赛</span>
+  </header>
+
+  <section class="grid">
+    <div class="card">
+      <h3>打板就绪度评分</h3>
+      <div class="big-score">29<span style="font-size:16px;color:#94a3b8">/100</span></div>
+      <div style="color:#ef4444;font-weight:600;font-size:13px;margin-top:4px;">存在阻塞风险，禁止直接投板</div>
+    </div>
+    <div class="card">
+      <h3>缺陷统计</h3>
+      <div style="font-size:15px;line-height:2;">
+        🔴 CRITICAL：<strong>2</strong><br/>
+        🟠 WARNING：<strong>3</strong><br/>
+        🟢 OPTIMIZE：<strong>1</strong>
+      </div>
+    </div>
+    <div class="card">
+      <h3>嘉立创 SMT 成本拆解（本地高频基础库估算）</h3>
+      <div style="font-size:14px;">基础库 <strong>4</strong> 种 ｜ 扩展库 <strong>1</strong> 种（80% 基础库）</div>
+      <div class="bar-bg"><div class="bar-fill"></div></div>
+      <div style="font-size:13px;color:#fcd34d;">预估扩展库换料费：<strong>¥20</strong></div>
+    </div>
+    <div class="card">
+      <h3>IPC-2221 载流参考（1oz, ΔT=10°C）</h3>
+      <div style="font-size:13px;line-height:1.9;color:#cbd5e1;">
+        10 mil 走线 ≈ <strong>0.89 A</strong><br/>
+        20 mil 走线 ≈ <strong>1.46 A</strong><br/>
+        2A 最小线宽 ≈ <strong>30.76 mil</strong>
+      </div>
+    </div>
+  </section>
+
+  
+        <section class="panel">
+          <h2>🤖 AI 深度电路审板与改版建议</h2>
+          <pre class="ai-box">[DeepSeek / deepseek-chat]
+
+# 嘉立创 EDA 工程 `case1-esp32-typec` 深度审板报告
+
+---
+
+## 1. 一句话投板风险结论
+
+&gt; **禁止投板（NO-GO）**——存在 2 项 CRITICAL：USB1 的 CC1/CC2 仅 1 颗 5.1kΩ 下拉（Type-C 受电握手不达标，存在无法被 Port 正常供电/PD 协商异常风险），且核心主控 U2（ESP32-C3-MINI-1）根本未同步进 PCB，当前 PCB 仅 4 个器件、0 过孔、1 条走线，属于&quot;半成品&quot;工程；先完成 SYNC-001 与 SCH-001 整改，再谈 Layout。
+
+---
+
+## 2. 按 P0 → P1 → P2 的根因分析与分步改版动作
+
+### 🔴 P0（阻断级，必须修完才可投产）
+
+#### P0-1 · `SYNC-001` — 原理图器件 U2 未同步到 PCB
+- **根因**：netlist_source = `none`、`netlist_net_count = 0`、`pcb_net_pad = 1`，说明 EDA 工程从未真正执行过&quot;原理图 → PCB 网表传播&quot;；原理图 5 器件 vs PCB 4 器件，缺失的正是主控 **U2（ESP32-C3-MINI-1，C2934560）**。当前 PCB 上只有 USB1、U1、以及 2 个阻容，主控/走线全部空白。
+- **改版动作**：
+  1. 打开 `sch/Schematic1/P1.esch2` → 菜单 **设计 → 原理图转 PCB / 更新网表**，确认 U2 及全部网络（VBUS、CC1、CC2、EN、GPIO、GND、3V3）都进入 `pcb/PCB1.epcb2`。
+  2. 在 PCB 中执行&quot;**设计规则检查前**的 **从原理图同步**&quot;，检查 Unplaced Component 列表必须为空。
+  3. 复核网络：PCB 当前只有 1 个有效网络 = 网络表根本没导出，**先跑一次&quot;从原理图生成网表&quot;并核对网表行数 &gt; 0**，再进 Layout。
+- **验收标准**：`pcb_component_count = 5`，`pcb_pad_nets` 数量与原理图网络数一致，`netlist_net_count &gt; 0`。
+
+#### P0-2 · `SCH-001` — Type-C 接口 USB1 缺独立 CC 下拉
+- **根因**：UFP（受电端）规范要求 USB Type-C Port 的 **CC1、CC2 各自独立接 5.1kΩ 接地**；共用一个电阻会导致插头方向取决于正反插（反插无法识别为 Sink，甚至导致源端不升压 VBUS），并且 PD 协商 / 5V 供电可能异常。报告显示原理图中仅 1 颗 5.1kΩ。
+- **改版动作**：
+  1. 在 USB1 的 **CC1 → GND** 加一颗 **5.1kΩ ±1%（基础库推荐 C23186 或 C25905，0402/0603 均可）**。
+  2. 在 USB1 的 **CC2 → GND** 再加一颗**独立的另一颗 5.1kΩ**（同料号即可，切勿两网络短接）。
+  3. 核对网络命名：CC1/CC2 必须是对应 USB 连接器脚位的独立网络，不能被合并为同一 net。
+  4. 若选用 USB-C 母座为 16-pad 封装，确认 CC1、CC2 分别引出，不要误用只引一根 CC 的 6-pad 简化座。
+- **验收标准**：原理图中 5.1kΩ 数量 ≥ 2，且 CC1、CC2 分别单独连到其中一颗的 1 脚，另一端均接 GND。
+
+---
+
+### 🟠 P1（强烈建议，直接影响稳定性与可靠性）
+
+#### P1-1 · `SCH-006` — AMS1117 + ESP32-C3 Wi-Fi 瞬态负载,温升/压差风险
+- **根因**：U1 是 AMS1117 LDO，U2 ESP32-C3-MINI-1 的 Wi-Fi/RF 发射瞬间电流 350~500mA（3.3V 侧）。LDO 需要 Vin − 3.3V × I 的功耗全部转成热：5V→3.3V @ 400mA ≈ 0.68W，SOT-223 若无铺铜 ≈ 60~100°C/W 环阻,结温可逼近临界，长期 RX/TX 会触发掉电/EN 重启或引起 Wi-Fi 掉链。
+- **改版动作**：
+  1. **绝不能省电**：3.3V 输出端放 **≥ 22µF（X5R/X7R 0805）+ 一颗 100nF** 的本地储能，且 22µF 尽量贴近 ESP32-C3 3V3 引脚。
+  2. AMS1117 **SOT-223 的 Tab 焊盘铺 ≥ 30×30mil 铜并打过孔阵列（4~6 个 0.3mm 孔）到 GND 内层**散热。
+  3. 输入侧 VBUS 需 ≥ 10µF + 100nF，且 VBUS 走线宽度按 **≥ 30.76mil（DT=10℃ 1oz 2A 参考值）** 布，避免压降叠加给 LDO 增加压差。
+  4. **若板子将在 Wi-Fi 常驻/满功率场景使用**（比如长期 AP/BLE 广播 + 长时发送），建议升级同步 Buck：**TPS54302 / C58288** 或 **SY8089 / C345439**（均基础/常规库），效率 88%+ 且温升可控。
+- **验收标准**：3.3V 轨上 ≥22µF 储能 + ≥100nF 去耦；LDO Tab 有铺铜+过孔阵列；空载/满载 3.3V 纹波 &lt; 100mV。
+
+#### P1-2 · `SCH-003` — 100nF 去耦不足（2 芯片 / 仅 1 颗）
+- **根因**：U1（AMS1117）和 U2（ESP32-C3-MINI-1，内部模组至少 3V3 引脚需去耦）共用 1 颗 100nF，U2 侧 Wi-Fi 突发电流无本地旁路 → 纹波注入 RF/晶振。
+- **改版动作**：
+  1. **每个 IC 的每个电源引脚**就近放置 1 颗 **100nF X7R 0402/0603（基础库 C14663 / C1525）**，到焊盘距离 &lt; 3mm、走线短接 GND 过孔。
+  2. ESP32-C3-MINI-1 的 3V3 引脚再补 **2.2µF ~ 10µF** 局部储能（C15850 一类）。
+  3. 放置原则：**电容优先于电源布线成型**——先摆去耦，再连电源。
+- **验收标准**：BOM 中 100nF 去耦数量 ≥ 芯片电源引脚数；每颗 IC 至少 1 颗近端 100nF。
+
+#### P1-3 · `SCH-004` — USB 对外接口无 ESD/TVS
+- **根因**：USB1 位对插拔，人体静电（±8kV 接触）会被灌入 D+/D−/VBUS，直接打到 ESP32-C3 的 USB-Serial-JTAG / GPIO。当前 BOM 未出现 TVS。
+- **改版动作**：
+  1. 在 USB1 端口 **D+/D− 与 VBUS 就近放置 USB 专用 ESD 阵列**：**USBLC6-2SC6 / C7519**（SOT23-6，覆盖 D+/D−/VBUS 三路，基础库/常规库易得）。
+  2. 若 CC1/CC2 需要保护,可加 **PESD5V0S1UL** 或选择集成 CC 通道的 USBLC6-4SC6。
+  3. **布局原则**：TVS 紧贴 USB1 引脚（≤5mm），走线&quot;USB1 → TVS → 主控&quot; **不可绕过**。
+  4. ESD 阵列的 GND 引脚过孔直接打到主 GND 平面，回路短。
+- **验收标准**：USB1 端口 D+/D−/VBUS 三路均有 TVS 覆盖且位置紧贴连接器。
+
+---
+
+### 🟡 P2（优化项,可以在投产前顺手完成）
+
+#### P2-1 · `SMT-002` — SMT 扩展库成本核验
+- **根因**：5 种立创料号中 4 种已在本地高频基础库命中，**U2 (C2934560 / ESP32-C3-MINI-1) 为待确认项**。ESP32-C3-MINI-1 是国产模组中常见型号，但需核实嘉立创 SMT 是否为库存/基础库料件。
+- **改版动作**：
+  1. 用 `--live-bom` 联网核算，确认 U2 是否为扩展库并查看换料费/备料周期。
+  2. **若 U2 落扩展库**，备选降本方案：
+     - 同封类可选 **ESP32-C3-MINI-1-N4 (C2934560 变体)** — 需核对 LCSC 库存；
+     - 或改 **ESP32-C3-WROOM-02**（如项目体积允许）；
+     - 或反推：把整板 4 种阻容已命中基础库的稳定性视作&quot;关键降本&quot;，模组端接受扩展库费用即可。
+  3. **把 CC 下拉、100nF 去耦、USBLC6 都绑定到基础库料号**（C23186/C25905、C14663/C1525、C7519），新增料件不增加扩展库类型。
+- **验收标准**：BOM 中&quot;仅 1 种待确认&quot;，改版后不出现新增扩展库料号。
+
+---
+
+## 3. 嘉立创 Layout / 叠层阻抗 / SMT 降本专项建议
+
+### 3.1 叠层与阻抗（本板已用 JLC04161H-3313 推荐层）
+- 当前叠层 **JLC04161H-3313 / 4层 / 1.6mm / 3313 PP / Er 4.05 / 1oz 外层**，是嘉立创免费 4 层速度推荐叠层,保持即可,与 Type-C 100Ω 差分数据线匹配良好。
+- **USB 2.0 全速/低速**：本板 ESP32-C3 内置 USB-Serial-JTAG，D+/D− 为 FS (12Mbps)，即使不严格阻抗匹配,也应做 **D+/D− 等距对线**（线宽/间距参考手册 **100Ω@S=1mm 参考线宽 4.75mil,120Ω 更细 3.06mil**;USB 全速常用 90Ω@S=6mil 参考 5.8mil — 本板若按 90Ω 差分布线,建议走 5.8mil/6mil 间距、等长 ±10mil、不跨分割）。
+- **单端 50Ω**：`single_50ohm_mil = 5.91`，若需对 CC/GPIO/CLK 做可控阻抗,可参考此宽度,但 **Type-C CC 为慢速信号,无需控阻**。
+- **电源宽线参考（DT=10℃ 1oz）**：
+  - VBUS/3V3 主通道 ≥ **30.76mil（约 0.78mm）** 可承载 2A；实际 ESP32-C3 峰值 ~500mA，**至少 20mil（1.46A 参考）** 为宜，LDO 输入侧建议 30mil + 补铜。
+  - 大电流回流路径（LDO Tab、USB GND、ESP32 GND）需 **≥4 过孔阵列**连接主地平面。
+- **布线建议**：
+  - GND 层完整,**不要铺铜切碎 GND 层**（尤其 ESP32-C3 天线下方净空区,天线区禁止铺铜,仅留 3V3/GND/GPIO 无害走线）。
+  - **ESP32-C3-MINI-1 天线区净空**：模组 PCB 天线伸出或贴边布局,天线下方 ~15×8mm 区域四层全部净空（不进铜不进线）。
+  - USB 差分走线尽量只在 Top 层,L2 为完整地平面（参考层不能是电源）。
+
+### 3.2 Layout 优先级（推荐顺序）
+1. **先修复 P0-1 同步** —— 网表进 PCB 才能开 Layout,当前 0 过孔/1 走线是空的。
+2. 先摆 **USB1 → USBLC6(C7519) → ESP32-C3 D+/D−** 的短路径,TVS 紧贴 USB1。
+3. **CC1/CC2 各自串 5.1kΩ 到 GND**（P0-2），走线长度不限。
+4. 摆 **U1（AMS1117） → 22µF/100nF → U2 3V3**，LDO Tab 铺铜+过孔阵列。
+5. U2 天线净空、3V3 本地去耦、ESP32 EN/BOOT 上下拉（如原理图已加,确认位置）。
+6. 其余 GPIO/接口（若有），按信号优先级排。
+
+### 3.3 SMT 降本建议（已核对 BOM 4 基础 + 1 待确认）
+| 元件 | 推荐立创基础库料号 | 用途 |
+|---|---|---|
+| 5.1kΩ CC1 下拉 | **C23186 / C25905** | 新增 2 颗,均基础库 |
+| 100nF 去耦 | **C14663 / C1525** | 补足每 IC ≥1 颗,均基础库 |
+| USB ESD | **C7519 / USBLC6-2SC6** | 替换无保护状态,常规库 |
+| AMS1117 输入/输出储能 | 22µF/10µF X5R 0805 常用基础料 | 已基础/常规库 |
+| **ESP32-C3-MINI-1** | C2934560 | **待 live-bom 确认**，若是扩展库,建议备选料号确认库存 |
+
+&gt; **降本结论**：新增的 CC 下拉、100nF 去耦、USBLC6 都优先命中&quot;SMT 基础库&quot;，不会显著增加换料费；主要成本变量只剩 U2 一处,投产前用 `live-bom` 确认一次即可定型。
+
+---
+
+## 4. 改版检查清单（原样导入 EDA 时可勾选）
+
+- [ ] **P0**：执行&quot;原理图 → PCB 更新&quot;,确认 U2 出现在 PCB 且 Unplaced=0
+- [ ] **P0**：网表行数 &gt; 0,PCB 网络列表包含 VBUS/CC1/CC2/GND/3V3/EN/GPIO
+- [ ] **P0**：CC1、CC2 各自独立接 5.1kΩ 到 GND（各 1 颗,共 2 颗）
+- [ ] **P1**：每颗 IC（U1、U2）电源近端各 ≥1 颗 100nF
+- [ ] **P1**：3V3 轨 ≥22µF 储能电容
+- [ ] **P1**：USB1 处 D+/D−/VBUS 有 TVS（C7519 或等效），紧贴连接器
+- [ ] **P1**：AMS1117 Tab 铺铜 ≥30×30mil 且过孔阵列 ≥4 个到 GND
+- [ ] **P2**：`--live-bom` 确认 U2 是否扩展库，新增料号按基础库优先对照
+- [ ] **Layout**：USB 差分对线等长、不跨分割、L2 完整地平面
+- [ ] **Layout**：ESP32-C3-MINI-1 天线区四层净空
+- [ ] **Layout**：VBUS/3V3 线宽 ≥20~30mil（1.46A/2A 参考）
+
+**完成 P0 两项即可从&quot;禁止投板&quot;恢复到&quot;需整改后可投板&quot;；建议同批次先补齐 P1 三项再送样，避免首板后反复。**</pre>
+        </section>
+        
+
+  <section class="panel">
+    <h2>📐 嘉立创标准叠层阻抗推荐（JLC04161H-3313）</h2>
+    <table>
+      <thead><tr><th>总线类型</th><th>目标阻抗</th><th>识别到的网络</th><th>推荐外层线宽 / 线距</th></tr></thead>
+      <tbody><tr><td colspan='4' style='color:#94a3b8'>未检测到显式高速差分网名；参考值（JLC04161H-3313）：50Ω 单端 <b>5.91 mil</b> ｜ 90Ω 差分 <b>5.8 mil</b> (S=6mil) ｜ 100Ω 差分 <b>4.75 mil</b></td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>🔍 双阶段审查明细（共 6 项）</h2>
+    <div class="filters">
+      <button class="fbtn active" onclick="filterSev('ALL', this)">全部 (6)</button>
+      <button class="fbtn" onclick="filterSev('CRITICAL', this)">CRITICAL (2)</button>
+      <button class="fbtn" onclick="filterSev('WARNING', this)">WARNING (3)</button>
+      <button class="fbtn" onclick="filterSev('OPTIMIZE', this)">OPTIMIZE (1)</button>
+    </div>
+    <div id="findings">
+      
+            <div class="finding-card sev-critical" data-sev="CRITICAL">
+              <div class="finding-head">
+                <span class="badge badge-critical">CRITICAL</span>
+                <span class="rule-id">SCH-001</span>
+                <span class="finding-title">1. Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻</span>
+                <span class='chip'>位号: USB1</span>
+              </div>
+              <p class="finding-detail"><strong>问题：</strong>检测到 1 个 Type-C 接口（USB1），但原理图中仅找到 1 颗 5.1kΩ 电阻。UFP 受电端要求 CC1 与 CC2 各自独立接 5.1kΩ 下拉至 GND。</p>
+              <p class="finding-sugg"><strong>建议：</strong>为每个 Type-C 接口的 CC1、CC2 分别增加一颗 5.1kΩ（立创基础库推荐 C23186 / C25905）下拉电阻，切勿共用单颗电阻。</p>
+              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch c1_usb1</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch c1_usb1&#x27;)">复制定位命令</button></div>
+            </div>
+            
+            <div class="finding-card sev-critical" data-sev="CRITICAL">
+              <div class="finding-head">
+                <span class="badge badge-critical">CRITICAL</span>
+                <span class="rule-id">SYNC-001</span>
+                <span class="finding-title">2. 原理图器件未同步至 PCB</span>
+                <span class='chip'>位号: U2</span>
+              </div>
+              <p class="finding-detail"><strong>问题：</strong>以下 1 个原理图 BOM 器件在 PCB 中缺失：U2。</p>
+              <p class="finding-sugg"><strong>建议：</strong>请在嘉立创 EDA 中执行「设计 -&gt; 更新/转换原理图到 PCB」，确保所有器件已导入并完成布局。</p>
+              
+            </div>
+            
+            <div class="finding-card sev-warning" data-sev="WARNING">
+              <div class="finding-head">
+                <span class="badge badge-warning">WARNING</span>
+                <span class="rule-id">SCH-003</span>
+                <span class="finding-title">3. IC / MCU 100nF 去耦电容数量偏少</span>
+                <span class='chip'>位号: U1, U2</span>
+              </div>
+              <p class="finding-detail"><strong>问题：</strong>检测到 2 颗芯片（U1, U2），但仅找到 1 颗 100nF 去耦电容。</p>
+              <p class="finding-sugg"><strong>建议：</strong>建议为每颗 IC 的每个电源引脚就近配置至少 1 颗 100nF X7R 去耦电容（立创基础库推荐 C14663 / C1525）。</p>
+              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch c1_u1 c1_u2</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch c1_u1 c1_u2&#x27;)">复制定位命令</button></div>
+            </div>
+            
+            <div class="finding-card sev-warning" data-sev="WARNING">
+              <div class="finding-head">
+                <span class="badge badge-warning">WARNING</span>
+                <span class="rule-id">SCH-004</span>
+                <span class="finding-title">4. 对外接口缺少 ESD / TVS 静电保护器件</span>
+                <span class='chip'>位号: USB1</span>
+              </div>
+              <p class="finding-detail"><strong>问题：</strong>检测到对外接口 USB1，但原理图中未发现 ESD/TVS 保护器件，热插拔或人体静电易击穿主控 IO。</p>
+              <p class="finding-sugg"><strong>建议：</strong>建议在 USB D+/D-/VBUS 或总线接口处就近增加 ESD 保护芯片（如 USBLC6-2SC6 / C7519）。</p>
+              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch c1_usb1</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch c1_usb1&#x27;)">复制定位命令</button></div>
+            </div>
+            
+            <div class="finding-card sev-warning" data-sev="WARNING">
+              <div class="finding-head">
+                <span class="badge badge-warning">WARNING</span>
+                <span class="rule-id">SCH-006</span>
+                <span class="finding-title">5. AMS1117 线性稳压器带高脉冲负载需关注压差与温升</span>
+                <span class='chip'>位号: U1</span>
+              </div>
+              <p class="finding-detail"><strong>问题：</strong>检测到 U1（AMS1117）与高瞬态负载 U2 共存。Wi-Fi 发射瞬间电流可达 350mA~500mA，若 5V 输入偏低或散热铜皮不足，易触发掉电重启或过热。</p>
+              <p class="finding-sugg"><strong>建议：</strong>确保 3.3V 输出端放置足够储能电容（&gt;=22uF + 100nF）并为 SOT-223 Tab 充分铺铜；更高负载建议升级同步 Buck（如 SY8089 / TPS54302）。</p>
+              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch c1_u1</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch c1_u1&#x27;)">复制定位命令</button></div>
+            </div>
+            
+            <div class="finding-card sev-optimize" data-sev="OPTIMIZE">
+              <div class="finding-head">
+                <span class="badge badge-optimize">OPTIMIZE</span>
+                <span class="rule-id">SMT-002</span>
+                <span class="finding-title">6. 嘉立创 SMT 扩展库核验与降本提示</span>
+                <span class='chip'>位号: U2</span>
+              </div>
+              <p class="finding-detail"><strong>问题：</strong>BOM 共 5 种立创料号，其中 4 种已命中本地高频基础库，其余 1 种待确认是否为扩展库（可追加 `--live-bom` 联网精确核算换料费）：U2(C2934560/ESP32-C3-MINI-1)。</p>
+              <p class="finding-sugg"><strong>建议：</strong>常规阻容、二极管、通用 LDO 优先选用嘉立创 SMT 基础库料号，可将小批量贴片换料费降至最低。</p>
+              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch c1_u2</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch c1_u2&#x27;)">复制定位命令</button></div>
+            </div>
+            
+    </div>
+  </section>
+</div>
+<script>
+function filterSev(sev, btn) {
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.finding-card').forEach(c => {
+    c.style.display = (sev === 'ALL' || c.dataset.sev === sev) ? 'block' : 'none';
+  });
+}
+function copyCmd(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '已复制 ✓';
+    setTimeout(() => btn.textContent = old, 1500);
+  });
+}
+</script>
+</body>
+</html>

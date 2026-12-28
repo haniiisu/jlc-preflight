@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .impedance import build_stackup_recommendations
 from .netlist import (
     NetlistGraph,
     build_netlist_from_pcb_docs,
@@ -777,6 +778,7 @@ def review_eprj3_dir(
     *,
     live_bom_info: dict[str, dict[str, Any]] | None = None,
     netlist: NetlistGraph | None = None,
+    stackup_code: str = "JLC04161H-3313",
 ) -> ReviewReport:
     """Run Stage 1 (Schematic) + Stage 2 (PCB/DFM/SMT) review on an `.eprj3` folder."""
     root = Path(project_dir).resolve()
@@ -819,6 +821,8 @@ def review_eprj3_dir(
     )
     metrics["netlist_source"] = resolved_netlist.source
     metrics["netlist_net_count"] = len(resolved_netlist.net_members)
+    all_nets = _collect_schematic_nets(sch_docs) | set(resolved_netlist.net_members.keys())
+    metrics["stackup_impedance"] = build_stackup_recommendations(all_nets, stackup_code=stackup_code)
 
     severity_order = {"CRITICAL": 0, "WARNING": 1, "OPTIMIZE": 2}
     all_findings = sorted(

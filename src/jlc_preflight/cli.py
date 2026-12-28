@@ -8,9 +8,12 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from .ai_agent import VENDOR_PRESETS, run_ai_review
 from .bom_optimizer import apply_bom_optimizations_to_eprj3, plan_bom_optimizations
 from .bridge import BridgeError, JlcEdaBridge
 from .fixer import apply_fix_plan, build_fix_plan
+from .html_report import render_html_report
+from .impedance import JLC_STACKUPS, build_stackup_recommendations, ipc2221_min_width_mil
 from .netlist import build_netlist_from_jlceda_json
 from .parser import inspect_eprj3_dir
 from .reviewer import format_markdown, review_eprj3_dir
@@ -33,9 +36,15 @@ def main(argv: list[str] | None = None) -> int:
     review_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
     review_cmd.add_argument(
         "--format",
-        choices=("md", "json"),
+        choices=("md", "json", "html"),
         default="md",
-        help="Output format (default: md)",
+        help="Output format (default: md; use html for interactive dashboard)",
+    )
+    review_cmd.add_argument(
+        "--stackup",
+        choices=tuple(JLC_STACKUPS.keys()),
+        default="JLC04161H-3313",
+        help="Target JLCPCB standard stackup for impedance recommendations",
     )
     review_cmd.add_argument(
         "--out",
@@ -83,6 +92,43 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Append V3 ticket+1 ATTR updates to .esch2 and run automatic Before->After recheck",
     )
+
+    calc_cmd = sub.add_parser(
+        "calc-stackup",
+        help="Calculate JLCPCB standard stackup impedance & IPC-2221 trace ampacity",
+    )
+    calc_cmd.add_argument(
+        "--stackup",
+        choices=tuple(JLC_STACKUPS.keys()),
+        default="JLC04161H-3313",
+        help="JLCPCB stackup code (default: JLC04161H-3313)",
+    )
+    calc_cmd.add_argument(
+        "--current-a",
+        type=float,
+        default=2.0,
+        help="Target DC current in Amps for min trace width calculation (default: 2.0)",
+    )
+
+    ai_cmd = sub.add_parser(
+        "ai-review",
+        help="Run deterministic pre-flight + deep multi-model AI Agent hardware review",
+    )
+    ai_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
+    ai_cmd.add_argument(
+        "--vendor",
+        choices=tuple(VENDOR_PRESETS.keys()),
+        default="deepseek",
+        help="LLM vendor preset (default: deepseek)",
+    )
+    ai_cmd.add_argument("--model", default=None, help="Optional model ID override")
+    ai_cmd.add_argument(
+        "--format",
+        choices=("md", "html"),
+        default="md",
+        help="Output format (default: md; html embeds AI analysis into interactive dashboard)",
+    )
+    ai_cmd.add_argument("--out", type=Path, default=None, help="Optional output file path")
 
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
@@ -147,12 +193,42 @@ def main(argv: list[str] | None = None) -> int:
                 args.project_dir,
                 live_bom_info=live_bom,
                 netlist=live_netlist,
+                stackup_code=args.stackup,
             )
-            output = (
-                json.dumps(report.to_dict(), ensure_ascii=False, indent=2)
-                if args.format == "json"
-                else format_markdown(report)
-            )
+            if args.format == "json":
+                output = json.dumps(report.to_dict(), ensure_ascii=False, indent=2)
+            elif args.format == "html":
+                output = render_html_report(report)
+            else:
+                output = format_markdown(report)
+            if args.out:
+                args.out.write_text(output, encoding="utf-8")
+            print(output)
+            return 0
+
+        if args.command == "calc-stackup":
+            info = build_stackup_recommendations({"USB_DP", "USB_DM", "ETH_TXP", "RF_ANT"}, stackup_code=args.stackup)
+            info["requested_current_a"] = args.current_a
+            info["min_trace_width_1oz_dt10c_mil"] = ipc2221_min_width_mil(args.current_a, copper_oz=1.0, delta_t_c=10.0)
+            info["min_trace_width_1oz_dt20c_mil"] = ipc2221_min_width_mil(args.current_a, copper_oz=1.0, delta_t_c=20.0)
+            print(json.dumps(info, ensure_ascii=False, indent=2))
+            return 0
+
+        if args.command == "ai-review":
+            report = review_eprj3_dir(args.project_dir)
+            ai_res = run_ai_review(report, vendor_key=args.vendor, model_override=args.model)
+            if args.format == "html":
+                output = render_html_report(
+                    report,
+                    ai_summary=f"[{ai_res['vendor']} / {ai_res['model']}]\n\n{ai_res['analysis']}",
+                )
+            else:
+                output = (
+                    format_markdown(report)
+                    + f"\n---\n\n## 🤖 AI 深度审板建议（{ai_res['vendor']} · `{ai_res['model']}`）\n\n"
+                    + ai_res["analysis"]
+                    + "\n"
+                )
             if args.out:
                 args.out.write_text(output, encoding="utf-8")
             print(output)
