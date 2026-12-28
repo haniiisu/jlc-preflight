@@ -414,9 +414,27 @@
     {
       "vendor": "阿里云通义千问",
       "model": "qwen-plus",
-      "status": "SKIPPED",
-      "reason": "Missing env var DASHSCOPE_API_KEY",
-      "cases": {}
+      "status": "PASS",
+      "cases": {
+        "T1": {
+          "passed": true,
+          "latency_ms": 28013,
+          "missing_rules_in_reply": [],
+          "reply_preview": "**JLC-PreFlight 终审结论（`case1-esp32-typec`）**  \n✅ **工程不可投板，存在 2 项 CRITICAL 级硬性违规，必须全部修复后方可进入嘉立创 EDA 正式审板流程。**\n\n---\n\n### 🔴 整改优先级排序（按规则严重性 + 嘉立创生产可行性强制要求）\n\n#### ✅ P0（立即修复｜阻断投板）  \n**必须全部解决，否则嘉立创 EDA 审板将直接拒绝提交**  \n- **SCH-001**：Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻  \n  → *整改*：为 USB1 的 **CC1 与 CC2 引脚分别新增一颗独立 5.1kΩ "
+        },
+        "T2": {
+          "passed": true,
+          "latency_ms": 20197,
+          "missing_rules_in_reply": [],
+          "reply_preview": "**JLC-PreFlight 终审结论（工程：`case2-dcdc-power`）**  \n✅ **可投板前提：需完成全部 WARNING 级整改；OPTIMIZE 项建议同步优化。**  \n⚠️ **当前存在 3 项 WARNING（阻断性风险），0 项 CRITICAL，1 项 OPTIMIZE（成本/交付优化项）。**\n\n---\n\n### 🔴 整改优先级排序（由高到低，强制执行）\n\n#### **P1（最高优先级｜工艺合规与功能可靠性）**\n- **PCB-001**：存在超细走线（< 5 mil）  \n  ▶️ **必须整改**：立即修改 `PCB1.epcb2` 中走线 `t_n"
+        },
+        "T3": {
+          "passed": true,
+          "latency_ms": 21804,
+          "missing_rules_in_reply": [],
+          "reply_preview": "**JLC-PreFlight 终审结论（工程：`case3-4layer-highspeed`）**  \n✅ **当前状态：不可投板 —— 存在 1 项 CRITICAL 问题，必须整改后方可进入嘉立创生产流程。**\n\n---\n\n### 🔴 整改优先级排序（由高到低，含全部规则编号）\n\n| 优先级 | 规则编号   | 类型       | 核心问题简述                                                                 | 必须动作                                                  "
+        }
+      }
     },
     {
       "vendor": "智谱 AI",
