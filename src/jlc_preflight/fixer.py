@@ -60,6 +60,21 @@ def build_fix_plan(
             )
             row_y += 140.0
 
+        elif finding.rule_id == "SCH-002":
+            actions.append(
+                FixAction(
+                    rule_id="SCH-002",
+                    title="补放 I2C（SDA/SCL）4.7kΩ 上拉电阻（立创基础库）",
+                    lcsc_part="C22837",
+                    part_label="0603 4.7kΩ ±1% (C22837)",
+                    quantity=2,
+                    target_designators=list(finding.designators),
+                    base_x=280.0,
+                    base_y=row_y,
+                )
+            )
+            row_y += 140.0
+
         elif finding.rule_id == "SCH-003":
             qty = max(1, len(finding.designators))
             actions.append(

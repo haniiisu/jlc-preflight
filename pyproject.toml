@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jlc-preflight"
+version = "0.2.0"
+description = "JLCEDA Pro Pre-Flight Schematic & PCB Review, Impedance, SMT Optimizer & Multi-Model AI Agent"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "haniiisu" }]
+keywords = ["jlceda", "easyeda", "pcb", "dfm", "smt", "ai-agent", "hardware"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/haniiisu/jlc-preflight"
+Repository = "https://github.com/haniiisu/jlc-preflight"
+
+[project.scripts]
+jlc-preflight = "jlc_preflight.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

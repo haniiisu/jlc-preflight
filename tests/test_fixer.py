@@ -27,6 +27,15 @@ class TestFixer(unittest.TestCase):
                     designators=["USB1"],
                 ),
                 Finding(
+                    rule_id="SCH-002",
+                    stage="schematic",
+                    severity="WARNING",
+                    title="Missing I2C pull-ups",
+                    detail="...",
+                    suggestion="...",
+                    designators=["U2"],
+                ),
+                Finding(
                     rule_id="SCH-004",
                     stage="schematic",
                     severity="WARNING",
@@ -41,10 +50,12 @@ class TestFixer(unittest.TestCase):
     def test_build_fix_plan_and_rule_filter(self) -> None:
         report = self._sample_report()
         full_plan = build_fix_plan(report)
-        self.assertEqual([a.rule_id for a in full_plan], ["SCH-001", "SCH-004"])
+        self.assertEqual([a.rule_id for a in full_plan], ["SCH-001", "SCH-002", "SCH-004"])
         self.assertEqual(full_plan[0].lcsc_part, "C23186")
         self.assertEqual(full_plan[0].quantity, 2)
-        self.assertEqual(full_plan[1].lcsc_part, "C7519")
+        self.assertEqual(full_plan[1].lcsc_part, "C22837")
+        self.assertEqual(full_plan[1].quantity, 2)
+        self.assertEqual(full_plan[2].lcsc_part, "C7519")
 
         filtered = build_fix_plan(report, only_rules={"SCH-004"})
         self.assertEqual(len(filtered), 1)
