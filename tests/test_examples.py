@@ -35,6 +35,17 @@ class TestExampleProjects(unittest.TestCase):
         # Type-C already has R1 + R2 (two 5.1kΩ resistors), so SCH-001 must NOT fire
         self.assertNotIn("SCH-001", rules)
 
+    def test_real_gui_openable_esp32c3_iot_project(self) -> None:
+        report = review_eprj3_dir(REPO_ROOT / "examples" / "real-esp32c3-iot")
+        self.assertEqual(report.schematic_component_count, 17)
+        self.assertEqual(report.metrics["netlist_source"], "pcb_pad_net")
+        self.assertGreaterEqual(report.metrics["netlist_net_count"], 11)
+        rules = {f.rule_id for f in report.findings}
+        # USB_CC1 / USB_CC2 are properly pulled down to GND via 5.1kΩ -> no false positive
+        self.assertNotIn("SCH-001", rules)
+        for expected in ("SCH-003", "SCH-004", "SCH-006", "PCB-003"):
+            self.assertIn(expected, rules)
+
 
 if __name__ == "__main__":
     unittest.main()

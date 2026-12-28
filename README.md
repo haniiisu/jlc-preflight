@@ -78,6 +78,7 @@ python scripts/eval_models.py --offline-baseline
 - **T1 (`examples/case1-esp32-typec`)**：ESP32 + Type-C 开发板埋雷版 → 检出 `SCH-001`、`SCH-003`、`SCH-004`、`SCH-006`、`SYNC-001`、`SMT-002`，`fix` 生成 `C23186` × 2 + `C7519` × 1 修复计划。
 - **T2 (`examples/case2-dcdc-power`)**：高电流 DC-DC 电源模块埋雷版 → 检出 `PCB-001`（`3.5 mil` 超细线宽）、`SMT-001`（`L1` 缺立创编号）、`SCH-003`、`SMT-002`，不误报 `SCH-001`。
 - **T3 (`examples/case3-4layer-highspeed`)**：4 层高速接口板埋雷版 → 检出 `PCB-001`、`PCB-003`（叠层未配置）、`SCH-004`，已配两颗 5.1kΩ 电阻故 `SCH-001` 通过不误报。
+- **完整真机演示工程 (`examples/real-esp32c3-iot`)**：包含完整内嵌符号/封装/11 条真实网络的 4 层 ESP32-C3 + Type-C 工程，可直接在嘉立创 EDA 专业版中打开（`jlc-preflight validate examples/real-esp32c3-iot --lenient` 全通过），交互式终审看板见 [eval_out/real_esp32c3_dashboard.html](./eval_out/real_esp32c3_dashboard.html)。
 
 ## 多模型兼容性实测结果（7 家全球厂商全通过）
 
