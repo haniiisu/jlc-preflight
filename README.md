@@ -73,6 +73,9 @@ jlc-preflight ai-review examples/case1-esp32-typec --vendor deepseek --format ht
 
 # 7. 作为原生 MCP Server 启动（可直接挂载至 Google Antigravity / Claude Code / Cursor / Trae）
 jlc-preflight mcp
+
+# 8. 工程改版 ECO 差异与风险回归核验
+jlc-preflight diff <old_eprj3_dir> <new_eprj3_dir>
 ```
 
 ### 作为原生 MCP Server 挂载（零第三方依赖）

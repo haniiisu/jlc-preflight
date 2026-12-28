@@ -15,6 +15,7 @@ from typing import Any, TextIO
 from . import __version__
 from .bom_optimizer import apply_bom_optimizations_to_eprj3, plan_bom_optimizations
 from .bridge import JlcEdaBridge
+from .diff_engine import diff_eprj3_dirs, format_diff_markdown
 from .fixer import apply_fix_plan, build_fix_plan
 from .html_report import render_html_report
 from .impedance import JLC_STACKUPS, build_stackup_recommendations, ipc2221_min_width_mil
@@ -112,6 +113,19 @@ TOOLS: list[dict[str, Any]] = [
                 "lenient": {"type": "boolean", "default": False},
             },
             "required": ["project_dir"],
+        },
+    },
+    {
+        "name": "preflight_diff",
+        "description": "对比新旧两版 `.eprj3` 工程的 BOM 变更、网表引脚连接变化及审板风险回归，生成 ECO 改版验收报告。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "old_dir": {"type": "string", "description": "旧版本 .eprj3 工程目录"},
+                "new_dir": {"type": "string", "description": "新版本 .eprj3 工程目录"},
+                "format": {"type": "string", "enum": ["md", "json"], "default": "md"},
+            },
+            "required": ["old_dir", "new_dir"],
         },
     },
 ]
@@ -229,6 +243,12 @@ def dispatch_tool(name: str, arguments: dict[str, Any] | None = None) -> str:
                 all_ok = False
             results.append({"file": p.relative_to(root).as_posix(), "ok": ok, "summary": r.get("summary", {})})
         return json.dumps({"ok": all_ok, "project_dir": str(root), "files": results}, ensure_ascii=False, indent=2)
+
+    if name == "preflight_diff":
+        diff = diff_eprj3_dirs(args["old_dir"], args["new_dir"])
+        if str(args.get("format") or "md") == "json":
+            return json.dumps(diff.to_dict(), ensure_ascii=False, indent=2)
+        return format_diff_markdown(diff)
 
     raise ValueError(f"Unknown tool: {name}")
 

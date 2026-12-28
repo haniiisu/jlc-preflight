@@ -11,6 +11,7 @@ from pathlib import Path
 from .ai_agent import VENDOR_PRESETS, run_ai_review
 from .bom_optimizer import apply_bom_optimizations_to_eprj3, plan_bom_optimizations
 from .bridge import BridgeError, JlcEdaBridge
+from .diff_engine import diff_eprj3_dirs, format_diff_markdown
 from .fixer import apply_fix_plan, build_fix_plan
 from .html_report import render_html_report
 from .impedance import JLC_STACKUPS, build_stackup_recommendations, ipc2221_min_width_mil
@@ -131,6 +132,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     ai_cmd.add_argument("--out", type=Path, default=None, help="Optional output file path")
 
+    diff_cmd = sub.add_parser(
+        "diff",
+        help="Compare two .eprj3 revisions across BOM, netlist topology, and pre-flight risk regressions",
+    )
+    diff_cmd.add_argument("old_dir", type=Path, help="Path to baseline (old) .eprj3 directory")
+    diff_cmd.add_argument("new_dir", type=Path, help="Path to updated (new) .eprj3 directory")
+    diff_cmd.add_argument(
+        "--format",
+        choices=("md", "json"),
+        default="md",
+        help="Output format (default: md)",
+    )
+    diff_cmd.add_argument("--out", type=Path, default=None, help="Optional output file path")
+
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
     sub.add_parser("mcp", help="Run JLC-PreFlight as a stdio MCP (Model Context Protocol) server")
@@ -234,6 +249,18 @@ def main(argv: list[str] | None = None) -> int:
                     + ai_res["analysis"]
                     + "\n"
                 )
+            if args.out:
+                args.out.write_text(output, encoding="utf-8")
+            print(output)
+            return 0
+
+        if args.command == "diff":
+            diff = diff_eprj3_dirs(args.old_dir, args.new_dir)
+            output = (
+                json.dumps(diff.to_dict(), ensure_ascii=False, indent=2)
+                if args.format == "json"
+                else format_diff_markdown(diff)
+            )
             if args.out:
                 args.out.write_text(output, encoding="utf-8")
             print(output)
