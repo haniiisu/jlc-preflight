@@ -25,6 +25,14 @@ flowchart LR
     F --> L
 ```
 
+## 效果预览
+
+### 1. 真实 4 层 ESP32-C3 工程终审看板（网表级拓扑 + 嘉立创叠层阻抗 + 一键定位）
+![真实 4 层 ESP32-C3 终审仪表盘](./docs/dashboard-real-esp32c3.png)
+
+### 2. 多模型 AI 深度审板 + 打板就绪度评分看板
+![AI 深度审板与打板评分看板](./docs/dashboard-ai-review.png)
+
 ## 核心能力
 
 1. **原理图防呆审查（Stage 1，支持网表引脚级拓扑校验）**
