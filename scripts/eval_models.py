@@ -99,6 +99,42 @@ def _call_openai_compat(
     return str(body["choices"][0]["message"]["content"])
 
 
+def _call_openai_responses(
+    base_url: str,
+    api_key: str,
+    model: str,
+    user_prompt: str,
+    timeout_s: float = 60.0,
+) -> str:
+    url = base_url.rstrip("/") + "/responses"
+    payload = {
+        "model": model,
+        "instructions": SYSTEM_PROMPT,
+        "input": user_prompt,
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
+    if isinstance(body.get("output_text"), str) and body["output_text"].strip():
+        return body["output_text"]
+    parts: list[str] = []
+    for item in body.get("output") or []:
+        if not isinstance(item, dict):
+            continue
+        for c in item.get("content") or []:
+            if isinstance(c, dict) and isinstance(c.get("text"), str):
+                parts.append(c["text"])
+    return "\n".join(parts)
+
+
 def _call_anthropic(
     base_url: str,
     api_key: str,
@@ -178,30 +214,44 @@ def evaluate_provider(
             + json.dumps(baseline[cid]["report_dict"], ensure_ascii=False)
         )
         t0 = time.perf_counter()
-        try:
-            if protocol == "anthropic":
-                reply = _call_anthropic(base_url, api_key, model, prompt)
-            else:
-                reply = _call_openai_compat(base_url, api_key, model, prompt)
-            latency_ms = int((time.perf_counter() - t0) * 1000)
-            missing_in_reply = [
-                r for r in case["required_rules"] if r not in reply
-            ]
-            passed = len(missing_in_reply) == 0 and len(reply.strip()) > 40
-            if not passed:
-                all_ok = False
-            case_results[cid] = {
-                "passed": passed,
-                "latency_ms": latency_ms,
-                "missing_rules_in_reply": missing_in_reply,
-                "reply_preview": reply[:300],
-            }
-        except (urllib.error.URLError, Exception) as exc:
+        last_err: Exception | None = None
+        reply = ""
+        for attempt in range(3):
+            try:
+                if protocol == "anthropic":
+                    reply = _call_anthropic(base_url, api_key, model, prompt)
+                elif protocol == "openai_responses":
+                    reply = _call_openai_responses(base_url, api_key, model, prompt)
+                else:
+                    reply = _call_openai_compat(base_url, api_key, model, prompt)
+                last_err = None
+                break
+            except (urllib.error.URLError, Exception) as exc:
+                last_err = exc
+                if attempt < 2:
+                    time.sleep(2.0 * (attempt + 1))
+
+        if last_err is not None:
             all_ok = False
             case_results[cid] = {
                 "passed": False,
-                "error": str(exc),
+                "error": str(last_err),
             }
+            continue
+
+        latency_ms = int((time.perf_counter() - t0) * 1000)
+        missing_in_reply = [
+            r for r in case["required_rules"] if r not in reply
+        ]
+        passed = len(missing_in_reply) == 0 and len(reply.strip()) > 40
+        if not passed:
+            all_ok = False
+        case_results[cid] = {
+            "passed": passed,
+            "latency_ms": latency_ms,
+            "missing_rules_in_reply": missing_in_reply,
+            "reply_preview": reply[:300],
+        }
 
     return {
         "vendor": vendor,

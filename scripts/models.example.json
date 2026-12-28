@@ -51,7 +51,7 @@
   {
     "vendor": "字节跳动豆包",
     "model": "doubao-seed-2-2-turbo-261215",
-    "protocol": "openai",
+    "protocol": "openai_responses",
     "base_url": "https://ark.cn-beijing.volces.com/api/v3",
     "api_key_env": "ARK_API_KEY"
   }

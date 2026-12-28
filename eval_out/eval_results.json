@@ -342,21 +342,21 @@
       "cases": {
         "T1": {
           "passed": true,
-          "latency_ms": 9222,
+          "latency_ms": 9438,
           "missing_rules_in_reply": [],
-          "reply_preview": "**工程终审结论：【存在致命风险，禁止投产】**\n\n当前设计存在功能性缺陷（受电逻辑失效）及同步一致性问题，必须完成以下整改步骤后方可进行打样：\n\n### 第一优先级：致命缺陷修复 (CRITICAL)\n1. **修正 Type-C 受电电路 [SCH-001]**：USB1 接口必须为 CC1 和 CC2 引脚**分别**连接一颗独立的 5.1kΩ 下拉电阻（推荐 C23186）。目前仅有一颗电阻，将导致使用双头 Type-C 线缆时无法从适配器获取电源。\n2. **强制同步 PCB 布局 [SYNC-001]**：检测到核心器件 U2 仅存在于原理图中，未导入 PCB。请执行「设计 -> "
+          "reply_preview": "你好！我是 JLC-PreFlight 嘉立创 EDA 审板 Agent。针对工程 `case1-esp32-typec` 的预检报告，终审结论如下：\n\n### **终审结论：不可投产 (CRITICAL)**\n当前工程存在 **2 项严重缺陷 (Critical)**，将直接导致 USB 供电失败及 PCB 生产缺失核心器件。另有 **3 项稳定性警告 (Warning)** 建议在改版时一并优化，以确保 ESP32 的无线通讯稳定性。\n\n---\n\n### **整改优先级与步骤**\n\n#### **第一阶段：必须修正（影响基本功能）**\n1.  **同步设计数据 [SYNC-001]：** "
         },
         "T2": {
           "passed": true,
-          "latency_ms": 9439,
+          "latency_ms": 10594,
           "missing_rules_in_reply": [],
-          "reply_preview": "### JLC-PreFlight 终审报告：case2-dcdc-power\n\n**终审结论：**\n本工程检测到 **3 项警告 (WARNING)** 和 **1 项优化建议 (OPTIMIZE)**。主要风险集中在 **DCDC 电源稳定性不足**、**PCB 工艺成本超支**及 **SMT 投产信息缺失**。虽然无致命错误（CRITICAL），但若不整改将面临供电纹波大、下单加价及贴片失败的风险。\n\n---\n\n### 整改优先级与步骤\n\n#### 1. 电气稳定性整改（最高优先级）\n*   **【SCH-003】补齐去耦电容：** 检测到芯片 **U1** 未配置 100nF 去耦电容"
+          "reply_preview": "### JLC-PreFlight 终审报告：case2-dcdc-power\n\n**终审结论：**\n工程存在电源稳定性风险与生产物料信息缺失。虽然无致命错误（CRITICAL 0），但 **3 项告警（WARNING）** 将直接影响 DCDC 电路的纹波表现及嘉立创 SMT 贴片效率。建议在投产前完成以下整改。\n\n---\n\n### 整改优先级与步骤\n\n#### 1. 高优先级：完善电路稳定性与物理规格（影响性能与工艺）\n*   **【SCH-003】补齐去耦电容：** 检测到芯片 `U1` (TPS54302) 缺失 100nF 去耦电容。DCDC 芯片对输入噪声敏感，必须在其电源引脚就近"
         },
         "T3": {
           "passed": true,
-          "latency_ms": 7719,
+          "latency_ms": 8565,
           "missing_rules_in_reply": [],
-          "reply_preview": "### 终审结论：**不通过 (CRITICAL)**\n当前工程 `case3-4layer-highspeed` 尚处于设计初级阶段，存在**未布线**的致命问题，且 4 层板关键的阻抗叠层未配置，不满足嘉立创投板及高速信号完整性要求。\n\n---\n\n### 整改步骤与优先级\n\n#### 1. 致命项：完成 PCB 基础设计（最高优先级）\n*   **[PCB-001] 完成物理布线：** 检测到当前 PCB 走线数为 0。请根据原理图网表完成全部走线连接，并运行嘉立创 EDA 内部 DRC 确保无断路或短路。\n\n#### 2. 严重项：完善高速特性与可靠性配置\n*   **[PCB-003]"
+          "reply_preview": "### JLC-PreFlight 终审报告：case3-4layer-highspeed\n\n**终审结论：**\n当前工程处于初步设计阶段，**严禁投板**。PCB 存在完全未布线的阻塞性问题，且针对高速电路（RJ45/USB）的层叠阻抗管理与静电防护方案均不完整，需完成物理实现并修正设计缺陷。\n\n---\n\n### 整改步骤及优先级排序：\n\n#### 1. 【极高优先级】完成 PCB 物理布线与 DRC 校验 (规则：PCB-001)\n*   **状态：** 阻塞\n*   **整改：** 目前 PCB 走线数为 0。请根据原理图网表完成全部布线，进行敷铜重建，并运行嘉立创 EDA 内置 DRC"
         }
       }
     },
@@ -393,42 +393,30 @@
       "cases": {
         "T1": {
           "passed": true,
-          "latency_ms": 5170,
+          "latency_ms": 7661,
           "missing_rules_in_reply": [],
-          "reply_preview": "# 终审结论：`case1-esp32-typec`（不通过，需整改后复审）\n\n**总体状态：❌ 不可投产** — CRITICAL ×2、WARNING ×3、OPTIMIZE ×1，共检出 **SCH-001、SYNC-001、SCH-003、SCH-004、SCH-006、SMT-002** 六条规则。\n\n**关键数据佐证：** 原理图 5 器件 / PCB 4 器件；`pcb_tracks=1`、`pcb_vias=0`、`pcb_pad_nets=1`、`pcb_layer_phys_count=0`、`netlist_source=none`、`netlist_net_count="
+          "reply_preview": "# 终审结论：`case1-esp32-typec`\n\n**判定：不予放行（Block）** — 存在 2 项 CRITICAL，且其中一项为电气功能性缺陷（Type-C CC 下拉不足导致受电端无法正常取电/握手），一项为原理图-PCB 数据不同步，均属阻断级。合计 CRITICAL 2 / WARNING 3 / OPTIMIZE 1。\n\n**关键背景（影响判读）：** `netlist_source: \"none\"`、`netlist_net_count: 0`、`pcb_tracks: 1`、`pcb_vias: 0`、`pcb_pad_nets: 1`、`pcb_layer_phys"
         },
         "T2": {
           "passed": true,
-          "latency_ms": 4409,
+          "latency_ms": 5335,
           "missing_rules_in_reply": [],
-          "reply_preview": "# 终审结论 — `case2-dcdc-power`\n\n**总体判定：可继续，但需先整改 3 项 WARNING 后再送板/SMT 下单。**（CRITICAL 0 / WARNING 3 / OPTIMIZE 1）\n\n⚠️ **关键前置风险（不属于规则编号，但必须先处理）：** 摘要显示 `netlist_net_count: 0`、`pcb_pad_nets: 1`、`pcb_tracks: 2`、`pcb_vias: 0`。即网表未生成/未导入，PCB 上的连接未真正按网络建立——**所有 DRC/DFM 检查结果都不可信**，且当前 PCB 不具备可制造性。必须先完成网表同步再重跑预"
+          "reply_preview": "# 终审结论 · case2-dcdc-power\n\n**总体判断：可送审，但需先修复 1 项工艺与 2 项可制造性问题；当前风险集中在\"走线宽度 / 去耦缺失 / 料号不全\"，无 CRITICAL 阻塞项。**\n\n工程规模极小（原理图 4 器件 ↔ PCB 4 器件，一致），但网表/物理数据异常可疑：`pcb_tracks=2`、`pcb_vias=0`、`pcb_pad_nets=1`、`netlist_source=none`、`netlist_net_count=0`、`pcb_layer_phys_count=0`。这说明**网络未真正导入或布线远未完成**，即便规则层面无报错，也应"
         },
         "T3": {
           "passed": true,
-          "latency_ms": 6258,
+          "latency_ms": 5187,
           "missing_rules_in_reply": [],
-          "reply_preview": "# 终审总结 · case3-4layer-highspeed\n\n**结论：不予投板（阻断性缺陷存在）。** 当前工程处于“已布局、未布线”的中间状态，叠加叠层参数缺失与接口无 ESD 保护，属于典型的“设计未闭环”工程，需完成整改后重新预检。\n\n**检出的全部规则编号：** PCB-001、PCB-003、SCH-004、SMT-002（共 4 项：CRITICAL 1 / WARNING 2 / OPTIMIZE 1）\n\n---\n\n## 关键判读依据\n\n- 4 层板、4 个器件已放置，`pcb_pad_nets = 2` 但 **`pcb_tracks = 0`、`pcb_vias = 0"
+          "reply_preview": "# 终审结论 — `case3-4layer-highspeed`\n\n**结论：不建议投板（No-Go）。** 当前工程处于“未完成布线”状态，存在 1 项 CRITICAL、2 项 WARNING、1 项 OPTIMIZE，共 4 条检出规则：**PCB-001、PCB-003、SCH-004、SMT-002**。\n\n关键事实：4 层板物理层数=4，但 `pcb_tracks=0`、`pcb_vias=0`；仅有 2 个焊盘网络且 `netlist_source=none / net_count=0`，说明网表与布线链路均未打通，高速信号（USB/射频）无任何实际走线可供校验。\n\n---\n\n"
         }
       }
     },
     {
       "vendor": "阿里云通义千问",
       "model": "qwen-plus",
-      "status": "FAIL",
-      "cases": {
-        "T1": {
-          "passed": false,
-          "error": "HTTP Error 401: Unauthorized"
-        },
-        "T2": {
-          "passed": false,
-          "error": "HTTP Error 401: Unauthorized"
-        },
-        "T3": {
-          "passed": false,
-          "error": "HTTP Error 401: Unauthorized"
-        }
-      }
+      "status": "SKIPPED",
+      "reason": "Missing env var DASHSCOPE_API_KEY",
+      "cases": {}
     },
     {
       "vendor": "智谱 AI",
@@ -437,21 +425,21 @@
       "cases": {
         "T1": {
           "passed": true,
-          "latency_ms": 7854,
+          "latency_ms": 9545,
           "missing_rules_in_reply": [],
-          "reply_preview": "# case1-esp32-typec 工程终审结论\n\n## 优先级排序与整改步骤\n\n### 1. 关键问题（CRITICAL）\n- **SCH-001**: Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻\n  - **问题**: USB1 接口仅发现 1 颗 5.1kΩ 电阻，但 UFP 受电端要求 CC1 与 CC2 各自独立接 5.1kΩ 下拉至 GND\n  - **整改**: 为 USB1 的 CC1、CC2 分别增加一颗 5.1kΩ 电阻（推荐 C23186 / C25905），切勿共用单颗电阻\n\n- **SYNC-001**: 原理图器件未同步至 PCB\n  - **问题"
+          "reply_preview": "# JLC-PreFlight 终审结论与整改步骤\n\n## 优先级排序（从高到低）\n\n### 1. 关键问题（CRITICAL）\n\n**SCH-001：Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻**\n- **问题**：检测到 1 个 Type-C 接口（USB1），但原理图中仅找到 1 颗 5.1kΩ 电阻。UFP 受电端要求 CC1 与 CC2 各自独立接 5.1kΩ 下拉至 GND。\n- **整改**：为每个 Type-C 接口的 CC1、CC2 分别增加一颗 5.1kΩ（立创基础库推荐 C23186 / C25905）下拉电阻，切勿共用单颗电阻。\n\n**SYNC-001：原"
         },
         "T2": {
           "passed": true,
-          "latency_ms": 4549,
+          "latency_ms": 4341,
           "missing_rules_in_reply": [],
-          "reply_preview": "# JLC-PreFlight 终审结论与整改步骤\n\n## 优先级排序\n\n### 高优先级（WARNING）\n1. **PCB-001**: 存在超细走线（< 5 mil）\n   - **问题**: PCB1.epcb2 中检测到 1 段线宽小于 5 mil（0.127mm）的走线\n   - **整改**: 将走线宽度调整为 ≥6 mil，避免触发嘉立创 3.5mil 高精度加价区间\n\n2. **SCH-003**: IC / MCU 100nF 去耦电容数量偏少\n   - **问题**: U1 芯片缺少 100nF 去耦电容\n   - **整改**: 为 U1 的每个电源引脚就近配置至少 1"
+          "reply_preview": "# case2-dcdc-power 工程终审结论\n\n## 优先级排序与整改建议\n\n### 高优先级（WARNING级别）\n1. **SCH-003**: IC去耦电容缺失\n   - 问题：检测到1颗芯片(U1)，但未配置100nF去耦电容\n   - 整改：为U1的每个电源引脚添加至少1颗100nF X7R去耦电容(推荐C14663/C1525)\n\n2. **PCB-001**: 超细走线风险\n   - 问题：检测到1段线宽小于5mil(0.127mm)的走线\n   - 整改：将信号线宽度调整为≥6mil，电源线按电流调整为≥15~25mil\n\n3. **SMT-001**: BOM器件缺少立"
         },
         "T3": {
           "passed": true,
-          "latency_ms": 4793,
+          "latency_ms": 4398,
           "missing_rules_in_reply": [],
-          "reply_preview": "# JLC-PreFlight 终审结论与整改步骤\n\n## 优先级排序整改建议\n\n### 1. 【关键】PCB-001：未完成布线\n- **问题**：PCB1.epcb2 中检测到 4 个已放置封装与 2 个焊盘网络，但铜皮走线数量为 0\n- **整改**：投板前请完成全部飞线连接，并运行嘉立创 EDA 内置 DRC 与敷铜重建\n\n### 2. 【警告】PCB-003：多层板叠层参数未配置\n- **问题**：PCB1.epcb2 中检测到 4 条物理层定义，其中 3 条的 material 或 thickness 为空/0\n- **整改**：在「层叠管理器」中套用嘉立创免费标准 4 层叠层（如"
+          "reply_preview": "# 工程终审结论与整改步骤\n\n## 优先级排序\n\n### 1. 严重问题（CRITICAL）\n- **PCB-001**：PCB（PCB1.epcb2）尚未完成布线（走线数=0）\n  - 整改步骤：完成全部飞线连接，并运行嘉立创 EDA 内置 DRC 与敷铜重建\n\n### 2. 警告问题（WARNING）\n- **PCB-003**：多层板物理叠层参数（材质/厚度/介电常数）未配置完整\n  - 整改步骤：在「层叠管理器」中套用嘉立创免费标准 4 层叠层（如 JLC04161H-7628），再校验 USB 90Ω / 射频 50Ω 线宽\n\n- **SCH-004**：对外接口缺少 ESD / T"
         }
       }
     },
@@ -462,40 +450,46 @@
       "cases": {
         "T1": {
           "passed": true,
-          "latency_ms": 51031,
+          "latency_ms": 33217,
           "missing_rules_in_reply": [],
-          "reply_preview": "# 终审结论：❌ 不通过（禁止投板）\n\n工程 `case1-esp32-typec` 共检出 **6 项问题（2 CRITICAL / 3 WARNING / 1 OPTIMIZE）**，涉及规则：**SCH-001、SYNC-001、SCH-003、SCH-004、SCH-006、SMT-002**。\n\n关键证据：原理图 5 器件 vs PCB 仅 4 器件，且 `pcb_tracks=1`、`pcb_vias=0`、`netlist_net_count=0`——**PCB 实质未布线**，叠加 Type-C 供电缺陷，完全不具备投板条件。\n\n---\n\n## 整改步骤（按优先级）\n\n### "
+          "reply_preview": "# JLC-PreFlight 终审报告 · `case1-esp32-typec`\n\n## 一、终审结论：**不通过（NO-GO）**\n\n| 维度 | 结果 |\n|---|---|\n| 问题分布 | CRITICAL × 2 / WARNING × 3 / OPTIMIZE × 1 |\n| 检出规则 | SCH-001、SCH-003、SCH-004、SCH-006、SYNC-001、SMT-002 |\n| 工程状态 | PCB 基本空白：仅 1 条走线、0 过孔、物理层计数 0、网表为空（`netlist_source: none`） |\n\n**结论：存在 2 项致命问题（SCH-001、"
         },
         "T2": {
           "passed": true,
-          "latency_ms": 46451,
+          "latency_ms": 39867,
           "missing_rules_in_reply": [],
-          "reply_preview": "# 终审结论 — `case2-dcdc-power`\n\n**总体判定：有条件通过（Conditional Pass）** — 无 CRITICAL 级问题，存在 3 项 WARNING + 1 项 OPTIMIZE，**须完成全部 WARNING 整改后方可投板/SMT 下单**。\n\n⚠️ 附加提示：本次 `netlist_source: none`、`netlist_net_count: 0`，网络连通性未纳入校验。建议整改后导出网表重跑预检，确保无遗漏。\n\n---\n\n## 整改优先级排序\n\n### 🔴 P0 — 设计正确性（影响电源功能与可靠性）\n\n**SCH-003｜U1 缺少 100"
+          "reply_preview": "# 终审结论 — `case2-dcdc-power`\n\n**总体评级：整改后送审，不予直接放行**\n- 检出汇总：0 CRITICAL / 3 WARNING / 1 OPTIMIZE\n- 命中规则（全部）：**SCH-003、PCB-001、SMT-001、SMT-002**\n- 核心判断：无致命项，但 **SCH-003** 属功能隐患（DCDC 主芯片无去耦），**PCB-001** 属工艺与载流风险，**SMT-001** 阻塞 SMT 自动配单。三项 WARNING 清零前不建议投板/下单。\n\n## 整改优先级排序\n\n| 优先级 | 规则 | 性质 | 整改动作 |\n|---|--"
         },
         "T3": {
           "passed": true,
-          "latency_ms": 31540,
+          "latency_ms": 25802,
           "missing_rules_in_reply": [],
-          "reply_preview": "# JLC-PreFlight 终审报告 — `case3-4layer-highspeed`\n\n## 一、终审结论\n\n**❌ 不通过，暂缓投板。**\n\n本工程为 4 层高速板，但当前检出 **CRITICAL × 1 / WARNING × 2 / OPTIMIZE × 1**，共 4 条规则命中：**PCB-001、PCB-003、SCH-004、SMT-002**。其中 **PCB-001（走线数 = 0）属于阻断性缺陷**，PCB 物理上无任何铜皮连接，直接投板将得到一块无电气连接的空板，必须在整改闭环后重新预审。\n\n> 数据完整性提示：`netlist_source = none`（"
+          "reply_preview": "# 终审结论：`case3-4layer-highspeed`\n\n**总体判定：不通过（禁止投板）** — 检出 1 项 CRITICAL、2 项 WARNING、1 项 OPTIMIZE。作为 4 层高速板，当前 PCB 走线数为 0 且叠层参数缺失，必须先完成布线再谈阻抗与工艺校验。\n\n---\n\n## 整改优先级排序\n\n### P0｜阻断项（投板前置条件）\n**PCB-001（CRITICAL）— PCB 未完成布线**\n- 现状：4 个封装已放置、2 个焊盘网络，但铜皮走线 = 0，且 `netlist_source = none`，无法进行连通性比对。\n- 整改步骤：\n  1. 在嘉立"
         }
       }
     },
     {
       "vendor": "字节跳动豆包",
       "model": "doubao-seed-2-2-turbo-261215",
-      "status": "FAIL",
+      "status": "PASS",
       "cases": {
         "T1": {
-          "passed": false,
-          "error": "HTTP Error 404: Not Found"
+          "passed": true,
+          "latency_ms": 17814,
+          "missing_rules_in_reply": [],
+          "reply_preview": "## 终审结论\n\n工程 `case1-esp32-typec` 当前**不满足投板及 SMT 投产条件**。主要问题集中在 Type-C 配置错误、原理图器件未同步到 PCB，以及去耦、ESD 和电源可靠性不足。建议先完成两项严重问题，再处理警告项，最后进行 BOM 成本优化。\n\n## 整改优先级\n\n### P0：必须立即整改（CRITICAL）\n\n1. **SCH-001：补齐 Type-C CC 下拉电阻**\n   - 当前 USB1 仅检测到 1 颗 5.1kΩ 电阻，但 UFP 受电端要求 **CC1、CC2 分别独立连接一颗 5.1kΩ 下拉电阻到 GND**。\n   - 不得用单颗"
         },
         "T2": {
-          "passed": false,
-          "error": "HTTP Error 404: Not Found"
+          "passed": true,
+          "latency_ms": 13284,
+          "missing_rules_in_reply": [],
+          "reply_preview": "## 终审总结\n\n工程 `case2-dcdc-power` 当前检出 **CRITICAL 0 项、WARNING 3 项、OPTIMIZE 1 项**。暂无致命问题，但存在电源可靠性、PCB 工艺及 SMT 物料匹配风险，建议完成以下整改后再投入生产。\n\n## 整改优先级排序\n\n### P1：原理图电源可靠性 — `SCH-003`\n\n- **问题**：芯片 `U1` 未检测到就近配置的 **100nF 去耦电容**。\n- **风险**：DC-DC 开关电源输入/电源引脚缺少高频去耦，可能导致纹波增大、稳定性下降或现场工作异常。\n- **整改建议**：\n  - 检查 `U1` 每个电源引脚"
         },
         "T3": {
-          "passed": false,
-          "error": "HTTP Error 404: Not Found"
+          "passed": true,
+          "latency_ms": 8662,
+          "missing_rules_in_reply": [],
+          "reply_preview": "## 终审整改步骤（按优先级）\n\n1. **CRITICAL — PCB-001：完成 PCB 全部布线**\n   - 当前 `PCB1.epcb2` 有 4 个封装、2 个焊盘网络，但走线数和过孔数均为 **0**，PCB 尚未完成有效布线。\n   - 必须先完成所有飞线连接，重点检查电源、USB 差分对及高速信号；布线后运行嘉立创 EDA 内置 DRC，并重建敷铜。\n   - 未完成此项前不建议投板。\n\n2. **WARNING — PCB-003：补全 4 层板叠层参数**\n   - 检测到 4 个物理层，但其中 3 层的材质、厚度或介电常数缺失，无法准确核验阻抗。\n   - 建议在「层"
         }
       }
     }
