@@ -29,5 +29,8 @@ description: 嘉立创 EDA 专业版打板前「原理图防呆 + PCB/SMT 降本
 
 ### Stage 3：EDA 联动定位与确认式修复
 1. 输出结构化终审报告（按 `CRITICAL` / `WARNING` / `OPTIMIZE` 分级，附精确位号与整改建议）。
-2. 如用户希望查看某个问题，通过 `lceda-pro invoke` 在编辑器中高亮并缩放至目标图元。
-3. **修复必须经用户明确确认**；修改 `.eprj3` 源文件后，务必先运行 `lceda-pro format validate` 校验格式，再复检确认告警消除。
+2. 如用户希望查看某个问题，通过 `lceda-pro invoke`（`locate`）在编辑器中高亮并缩放至目标图元。
+3. **修复必须经用户明确确认**：
+   - 原理图防呆补全：先运行 `fix <eprj3_dir>` 预览清单，确认后追加 `--apply` 自动在编辑器补放器件并居中定位；
+   - SMT 基础库降本替换：先运行 `optimize-bom <eprj3_dir>` 预览平替方案与省费估算，确认后追加 `--apply-eprj3` 按 V3 日志 `ticket+1` 安全追加写入 `.esch2` 并自动输出 `Before -> After` 复检对比；
+   - 修改 `.eprj3` 源文件后，运行 `validate <eprj3_dir>` 校验格式合法性。

@@ -8,6 +8,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from .bom_optimizer import apply_bom_optimizations_to_eprj3, plan_bom_optimizations
 from .bridge import BridgeError, JlcEdaBridge
 from .fixer import apply_fix_plan, build_fix_plan
 from .netlist import build_netlist_from_jlceda_json
@@ -71,6 +72,17 @@ def main(argv: list[str] | None = None) -> int:
         help="Actually place components in the running JLCEDA Pro schematic (default: dry-run preview)",
     )
     fix_cmd.add_argument("--session", default=None, help="Optional session ID")
+
+    opt_cmd = sub.add_parser(
+        "optimize-bom",
+        help="Plan (dry-run) or apply Extended -> Basic Library replacements with auto-recheck",
+    )
+    opt_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
+    opt_cmd.add_argument(
+        "--apply-eprj3",
+        action="store_true",
+        help="Append V3 ticket+1 ATTR updates to .esch2 and run automatic Before->After recheck",
+    )
 
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
@@ -167,6 +179,27 @@ def main(argv: list[str] | None = None) -> int:
             bridge = JlcEdaBridge()
             res = apply_fix_plan(bridge, plan, session_id=args.session)
             print(json.dumps({"mode": "applied", **res}, ensure_ascii=False, indent=2))
+            return 0
+
+        if args.command == "optimize-bom":
+            plan = plan_bom_optimizations(args.project_dir)
+            if not args.apply_eprj3:
+                print(
+                    json.dumps(
+                        {
+                            "mode": "dry-run",
+                            "hint": "确认平替方案无误后追加 --apply-eprj3 写入 .esch2 并自动复检",
+                            "replacement_count": len(plan),
+                            "estimated_saving_cny": sum(r.estimated_saving_cny for r in plan),
+                            "replacements": [r.to_dict() for r in plan],
+                        },
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+                )
+                return 0
+            res = apply_bom_optimizations_to_eprj3(args.project_dir, plan)
+            print(json.dumps({"mode": "applied-and-rechecked", **res}, ensure_ascii=False, indent=2))
             return 0
 
         bridge = JlcEdaBridge()
