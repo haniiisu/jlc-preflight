@@ -22,6 +22,7 @@ from .impedance import JLC_STACKUPS, build_stackup_recommendations, ipc2221_min_
 from .netlist import build_netlist_from_jlceda_json
 from .parser import inspect_eprj3_dir
 from .reviewer import format_markdown, review_eprj3_dir
+from .signoff import build_signoff_pack, format_signoff_markdown
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 
@@ -126,6 +127,18 @@ TOOLS: list[dict[str, Any]] = [
                 "format": {"type": "string", "enum": ["md", "json"], "default": "md"},
             },
             "required": ["old_dir", "new_dir"],
+        },
+    },
+    {
+        "name": "preflight_signoff",
+        "description": "生成嘉立创投板/SMT 签核单（GO/NO_GO 放行结论、全部极性器件 3D 方向核对表及投板前必查清单）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "project_dir": {"type": "string", "description": "本地 .eprj3 工程文件夹路径"},
+                "format": {"type": "string", "enum": ["md", "json"], "default": "md"},
+            },
+            "required": ["project_dir"],
         },
     },
 ]
@@ -249,6 +262,12 @@ def dispatch_tool(name: str, arguments: dict[str, Any] | None = None) -> str:
         if str(args.get("format") or "md") == "json":
             return json.dumps(diff.to_dict(), ensure_ascii=False, indent=2)
         return format_diff_markdown(diff)
+
+    if name == "preflight_signoff":
+        pack = build_signoff_pack(args["project_dir"])
+        if str(args.get("format") or "md") == "json":
+            return json.dumps(pack.to_dict(), ensure_ascii=False, indent=2)
+        return format_signoff_markdown(pack)
 
     raise ValueError(f"Unknown tool: {name}")
 

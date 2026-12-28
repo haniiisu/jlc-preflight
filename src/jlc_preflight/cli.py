@@ -19,6 +19,7 @@ from .mcp_server import serve_stdio
 from .netlist import build_netlist_from_jlceda_json
 from .parser import inspect_eprj3_dir
 from .reviewer import format_markdown, review_eprj3_dir
+from .signoff import build_signoff_pack, format_signoff_markdown
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -146,6 +147,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     diff_cmd.add_argument("--out", type=Path, default=None, help="Optional output file path")
 
+    sign_cmd = sub.add_parser(
+        "signoff",
+        help="Generate JLCPCB PCB/SMT tape-out sign-off pack with polarity audit table",
+    )
+    sign_cmd.add_argument("project_dir", type=Path, help="Path to .eprj3 directory")
+    sign_cmd.add_argument(
+        "--format",
+        choices=("md", "json"),
+        default="md",
+        help="Output format (default: md)",
+    )
+    sign_cmd.add_argument("--out", type=Path, default=None, help="Optional output file path")
+
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
     sub.add_parser("mcp", help="Run JLC-PreFlight as a stdio MCP (Model Context Protocol) server")
@@ -260,6 +274,18 @@ def main(argv: list[str] | None = None) -> int:
                 json.dumps(diff.to_dict(), ensure_ascii=False, indent=2)
                 if args.format == "json"
                 else format_diff_markdown(diff)
+            )
+            if args.out:
+                args.out.write_text(output, encoding="utf-8")
+            print(output)
+            return 0
+
+        if args.command == "signoff":
+            pack = build_signoff_pack(args.project_dir)
+            output = (
+                json.dumps(pack.to_dict(), ensure_ascii=False, indent=2)
+                if args.format == "json"
+                else format_signoff_markdown(pack)
             )
             if args.out:
                 args.out.write_text(output, encoding="utf-8")

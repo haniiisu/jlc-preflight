@@ -76,6 +76,9 @@ jlc-preflight mcp
 
 # 8. 工程改版 ECO 差异与风险回归核验
 jlc-preflight diff <old_eprj3_dir> <new_eprj3_dir>
+
+# 9. 生成嘉立创投板 / SMT 签核单（含极性器件 3D 方向核对表）
+jlc-preflight signoff examples/real-esp32c3-iot
 ```
 
 ### 作为原生 MCP Server 挂载（零第三方依赖）

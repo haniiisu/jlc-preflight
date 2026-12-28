@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JLC-PreFlight 多模型兼容性实测看板（7 家全通过）</title>
+<style>
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:#0b1120; color:#e5e7eb; }
+  .wrap { max-width:1040px; margin:0 auto; padding:28px 20px 60px; }
+  header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid #1f2937; padding-bottom:16px; margin-bottom:24px; }
+  h1 { margin:0; font-size:22px; color:#f8fafc; }
+  .tag { background:#1e293b; color:#38bdf8; border:1px solid #334155; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:24px; }
+  .kpi { background:#111827; border:1px solid #1f2937; border-radius:12px; padding:16px; }
+  .kpi .lbl { font-size:12px; color:#94a3b8; }
+  .kpi .val { font-size:32px; font-weight:800; color:#10b981; margin-top:4px; }
+  .panel { background:#111827; border:1px solid #1f2937; border-radius:14px; padding:20px; }
+  .vendor-row { border:1px solid #1f2937; border-radius:10px; padding:14px 16px; margin-bottom:12px; background:#0f172a; }
+  .vendor-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .mcode { background:#1e293b; color:#7dd3fc; padding:2px 6px; border-radius:6px; font-size:12px; margin-left:6px; }
+  .badges { display:flex; gap:6px; flex-wrap:wrap; font-size:12px; }
+  .ok { background:rgba(16,185,129,.15); color:#6ee7b7; padding:2px 8px; border-radius:6px; }
+  .avg { background:rgba(56,189,248,.15); color:#7dd3fc; padding:2px 8px; border-radius:6px; font-weight:700; }
+  .bar-bg { background:#1f2937; height:8px; border-radius:999px; overflow:hidden; margin:10px 0; }
+  .bar-fill { background:linear-gradient(90deg,#10b981,#38bdf8); height:100%; }
+  details { font-size:12px; color:#94a3b8; margin-top:6px; }
+  pre { white-space:pre-wrap; background:#020617; color:#cbd5e1; padding:10px; border-radius:8px; border:1px solid #1e293b; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>JLC-PreFlight 多模型兼容性与响应延迟实测看板</h1>
+      <div style="color:#94a3b8;font-size:13px;margin-top:4px;">同一作品版本 · 同一组 T1/T2/T3 测试工程 · 规则编号 100% 召回核验</div>
+    </div>
+    <span class="tag">#嘉立创EDA AI生态热身赛</span>
+  </header>
+  <section class="kpis">
+    <div class="kpi"><div class="lbl">实测通过厂商数</div><div class="val">7 家</div></div>
+    <div class="kpi"><div class="lbl">统一测试工程数</div><div class="val" style="color:#38bdf8;">3 套 (T1–T3)</div></div>
+    <div class="kpi"><div class="lbl">最快平均响应</div><div class="val" style="color:#f59e0b;">6061 ms</div></div>
+  </section>
+  <section class="panel">
+    <h2 style="margin:0 0 14px;font-size:16px;">各厂商实测明细（按平均响应耗时升序）</h2>
+    
+            <div class="vendor-row">
+              <div class="vendor-head">
+                <div><strong>DeepSeek</strong> <code class="mcode">deepseek-chat</code></div>
+                <div class="badges"><span class="ok">T1 ✅ 7661ms</span><span class="ok">T2 ✅ 5335ms</span><span class="ok">T3 ✅ 5187ms</span><span class="avg">平均 6061 ms</span></div>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:18%"></div></div>
+              <details><summary>查看 T1 实测输出节选</summary><pre># 终审结论：`case1-esp32-typec`
+
+**判定：不予放行（Block）** — 存在 2 项 CRITICAL，且其中一项为电气功能性缺陷（Type-C CC 下拉不足导致受电端无法正常取电/握手），一项为原理图-PCB 数据不同步，均属阻断级。合计 CRITICAL 2 / WARNING 3 / OPTIMIZE 1。
+
+**关键背景（影响判读）：** `netlist_source: &quot;none&quot;`、`netlist_net_count: 0`、`pcb_tracks: 1`、`pcb_vias: 0`、`pcb_pad_nets: 1`、`pcb_layer_phys</pre></details>
+            </div>
+            
+            <div class="vendor-row">
+              <div class="vendor-head">
+                <div><strong>智谱 AI</strong> <code class="mcode">glm-4-plus</code></div>
+                <div class="badges"><span class="ok">T1 ✅ 9545ms</span><span class="ok">T2 ✅ 4341ms</span><span class="ok">T3 ✅ 4398ms</span><span class="avg">平均 6094 ms</span></div>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:18%"></div></div>
+              <details><summary>查看 T1 实测输出节选</summary><pre># JLC-PreFlight 终审结论与整改步骤
+
+## 优先级排序（从高到低）
+
+### 1. 关键问题（CRITICAL）
+
+**SCH-001：Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻**
+- **问题**：检测到 1 个 Type-C 接口（USB1），但原理图中仅找到 1 颗 5.1kΩ 电阻。UFP 受电端要求 CC1 与 CC2 各自独立接 5.1kΩ 下拉至 GND。
+- **整改**：为每个 Type-C 接口的 CC1、CC2 分别增加一颗 5.1kΩ（立创基础库推荐 C23186 / C25905）下拉电阻，切勿共用单颗电阻。
+
+**SYNC-001：原</pre></details>
+            </div>
+            
+            <div class="vendor-row">
+              <div class="vendor-head">
+                <div><strong>百度千帆</strong> <code class="mcode">ernie-5.5-flash-preview</code></div>
+                <div class="badges"><span class="ok">T1 ✅ 8401ms</span><span class="ok">T2 ✅ 7350ms</span><span class="ok">T3 ✅ 7518ms</span><span class="avg">平均 7756 ms</span></div>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:24%"></div></div>
+              <details><summary>查看 T1 实测输出节选</summary><pre>终审结论：`case1-esp32-typec` 存在 **2 项 CRITICAL**，当前状态 **不建议投板/生产**，需完成 P0 整改并复审。检出规则全部为：**SCH-001、SYNC-001、SCH-003、SCH-004、SCH-006、SMT-002**。
+
+## 整改优先级排序
+
+### P0：必须整改，否则无法投板
+
+1. **SYNC-001：原理图器件未同步至 PCB**
+   - 现象：原理图有 5 个器件，PCB 仅 4 个，缺失 **U2**。
+   - 整改：
+     - 在嘉立创 EDA 中执行「设计 -&gt; 更新/转换原理图到 PCB」。
+     - 确</pre></details>
+            </div>
+            
+            <div class="vendor-row">
+              <div class="vendor-head">
+                <div><strong>Google</strong> <code class="mcode">gemini-3-flash-preview</code></div>
+                <div class="badges"><span class="ok">T1 ✅ 9438ms</span><span class="ok">T2 ✅ 10594ms</span><span class="ok">T3 ✅ 8565ms</span><span class="avg">平均 9532 ms</span></div>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:29%"></div></div>
+              <details><summary>查看 T1 实测输出节选</summary><pre>你好！我是 JLC-PreFlight 嘉立创 EDA 审板 Agent。针对工程 `case1-esp32-typec` 的预检报告，终审结论如下：
+
+### **终审结论：不可投产 (CRITICAL)**
+当前工程存在 **2 项严重缺陷 (Critical)**，将直接导致 USB 供电失败及 PCB 生产缺失核心器件。另有 **3 项稳定性警告 (Warning)** 建议在改版时一并优化，以确保 ESP32 的无线通讯稳定性。
+
+---
+
+### **整改优先级与步骤**
+
+#### **第一阶段：必须修正（影响基本功能）**
+1.  **同步设计数据 [SYNC-001]：** </pre></details>
+            </div>
+            
+            <div class="vendor-row">
+              <div class="vendor-head">
+                <div><strong>字节跳动豆包</strong> <code class="mcode">doubao-seed-2-2-turbo-261215</code></div>
+                <div class="badges"><span class="ok">T1 ✅ 17814ms</span><span class="ok">T2 ✅ 13284ms</span><span class="ok">T3 ✅ 8662ms</span><span class="avg">平均 13253 ms</span></div>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:40%"></div></div>
+              <details><summary>查看 T1 实测输出节选</summary><pre>## 终审结论
+
+工程 `case1-esp32-typec` 当前**不满足投板及 SMT 投产条件**。主要问题集中在 Type-C 配置错误、原理图器件未同步到 PCB，以及去耦、ESD 和电源可靠性不足。建议先完成两项严重问题，再处理警告项，最后进行 BOM 成本优化。
+
+## 整改优先级
+
+### P0：必须立即整改（CRITICAL）
+
+1. **SCH-001：补齐 Type-C CC 下拉电阻**
+   - 当前 USB1 仅检测到 1 颗 5.1kΩ 电阻，但 UFP 受电端要求 **CC1、CC2 分别独立连接一颗 5.1kΩ 下拉电阻到 GND**。
+   - 不得用单颗</pre></details>
+            </div>
+            
+            <div class="vendor-row">
+              <div class="vendor-head">
+                <div><strong>阿里云通义千问</strong> <code class="mcode">qwen-plus</code></div>
+                <div class="badges"><span class="ok">T1 ✅ 28013ms</span><span class="ok">T2 ✅ 20197ms</span><span class="ok">T3 ✅ 21804ms</span><span class="avg">平均 23338 ms</span></div>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:71%"></div></div>
+              <details><summary>查看 T1 实测输出节选</summary><pre>**JLC-PreFlight 终审结论（`case1-esp32-typec`）**  
+✅ **工程不可投板，存在 2 项 CRITICAL 级硬性违规，必须全部修复后方可进入嘉立创 EDA 正式审板流程。**
+
+---
+
+### 🔴 整改优先级排序（按规则严重性 + 嘉立创生产可行性强制要求）
+
+#### ✅ P0（立即修复｜阻断投板）  
+**必须全部解决，否则嘉立创 EDA 审板将直接拒绝提交**  
+- **SCH-001**：Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻  
+  → *整改*：为 USB1 的 **CC1 与 CC2 引脚分别新增一颗独立 5.1kΩ </pre></details>
+            </div>
+            
+            <div class="vendor-row">
+              <div class="vendor-head">
+                <div><strong>月之暗面</strong> <code class="mcode">kimi-k3</code></div>
+                <div class="badges"><span class="ok">T1 ✅ 33217ms</span><span class="ok">T2 ✅ 39867ms</span><span class="ok">T3 ✅ 25802ms</span><span class="avg">平均 32962 ms</span></div>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:100%"></div></div>
+              <details><summary>查看 T1 实测输出节选</summary><pre># JLC-PreFlight 终审报告 · `case1-esp32-typec`
+
+## 一、终审结论：**不通过（NO-GO）**
+
+| 维度 | 结果 |
+|---|---|
+| 问题分布 | CRITICAL × 2 / WARNING × 3 / OPTIMIZE × 1 |
+| 检出规则 | SCH-001、SCH-003、SCH-004、SCH-006、SYNC-001、SMT-002 |
+| 工程状态 | PCB 基本空白：仅 1 条走线、0 过孔、物理层计数 0、网表为空（`netlist_source: none`） |
+
+**结论：存在 2 项致命问题（SCH-001、</pre></details>
+            </div>
+            
+  </section>
+</div>
+</body>
+</html>
