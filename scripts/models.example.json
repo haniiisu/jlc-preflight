@@ -1,7 +1,7 @@
 [
   {
     "vendor": "Google",
-    "model": "gemini-2.5-flash",
+    "model": "gemini-3-flash-preview",
     "protocol": "openai",
     "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
     "api_key_env": "GEMINI_API_KEY"
@@ -43,14 +43,14 @@
   },
   {
     "vendor": "月之暗面",
-    "model": "moonshot-v1-8k",
+    "model": "kimi-k3",
     "protocol": "openai",
     "base_url": "https://api.moonshot.cn/v1",
     "api_key_env": "MOONSHOT_API_KEY"
   },
   {
     "vendor": "字节跳动豆包",
-    "model": "doubao-1-5-pro-32k-250115",
+    "model": "doubao-seed-2-2-turbo-261215",
     "protocol": "openai",
     "base_url": "https://ark.cn-beijing.volces.com/api/v3",
     "api_key_env": "ARK_API_KEY"

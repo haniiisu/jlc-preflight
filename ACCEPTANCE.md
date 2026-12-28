@@ -27,13 +27,14 @@
 
 | 厂商 | 测试模型版本 | T1 | T2 | T3 | 运行记录链接 |
 | --- | --- | --- | --- | --- | --- |
-| Google | 待测 | ⬜ | ⬜ | ⬜ | — |
-| Anthropic | 待测 | ⬜ | ⬜ | ⬜ | — |
-| OpenAI | 待测 | ⬜ | ⬜ | ⬜ | — |
-| DeepSeek | 待测 | ⬜ | ⬜ | ⬜ | — |
-| 阿里云通义千问 | 待测 | ⬜ | ⬜ | ⬜ | — |
-| 智谱 AI | 待测 | ⬜ | ⬜ | ⬜ | — |
-| 月之暗面 | 待测 | ⬜ | ⬜ | ⬜ | — |
+| Google | `gemini-3-flash-preview` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
+| DeepSeek | `deepseek-chat` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
+| 智谱 AI | `glm-4-plus` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
+| 月之暗面 | `kimi-k3` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
+| 阿里云通义千问 | `qwen-plus` | ⬜ 待核对 Key | ⬜ | ⬜ | — |
+| 字节跳动豆包 | `doubao-seed-2-2-turbo-261215` | ⬜ 待方舟开通模型 | ⬜ | ⬜ | — |
+| OpenAI | `gpt-4.1-mini` | ⬜ 账号余额不足 | ⬜ | ⬜ | — |
+| Anthropic | `claude-sonnet-4-5` | ⬜ 待配置 Key | ⬜ | ⬜ | — |
 
 ## 四、开源与交付规范
 
