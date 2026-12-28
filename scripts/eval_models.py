@@ -55,6 +55,21 @@ SYSTEM_PROMPT = (
 )
 
 
+def _load_dotenv(dotenv_path: Path) -> None:
+    """Load simple KEY=VALUE lines from a local `.env` file without overwriting existing env vars."""
+    if not dotenv_path.exists():
+        return
+    for raw in dotenv_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip().strip('"').strip("'")
+        if k and v and k not in os.environ:
+            os.environ[k] = v
+
+
 def _call_openai_compat(
     base_url: str,
     api_key: str,
@@ -239,6 +254,7 @@ def main() -> int:
         help="Directory to save eval_results.json and eval_matrix.md",
     )
     args = parser.parse_args()
+    _load_dotenv(REPO_ROOT / ".env")
 
     baseline = run_baseline()
     baseline_ok = all(item["passed"] for item in baseline.values())
