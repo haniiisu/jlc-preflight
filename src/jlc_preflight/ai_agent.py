@@ -53,6 +53,20 @@ VENDOR_PRESETS: dict[str, dict[str, str]] = {
         "base_url": "https://ark.cn-beijing.volces.com/api/v3",
         "api_key_env": "ARK_API_KEY",
     },
+    "qianfan": {
+        "vendor": "百度千帆",
+        "model": "ernie-5.5-flash-preview",
+        "protocol": "openai",
+        "base_url": "https://qianfan.baidubce.com/v2",
+        "api_key_env": "QIANFAN_API_KEY",
+    },
+    "hunyuan": {
+        "vendor": "腾讯混元",
+        "model": "hunyuan-turbos-latest",
+        "protocol": "openai",
+        "base_url": "https://api.hunyuan.cloud.tencent.com/v1",
+        "api_key_env": "HUNYUAN_API_KEY",
+    },
 }
 
 AGENT_SYSTEM_PROMPT = (

@@ -510,6 +510,31 @@
           "reply_preview": "## 终审整改步骤（按优先级）\n\n1. **CRITICAL — PCB-001：完成 PCB 全部布线**\n   - 当前 `PCB1.epcb2` 有 4 个封装、2 个焊盘网络，但走线数和过孔数均为 **0**，PCB 尚未完成有效布线。\n   - 必须先完成所有飞线连接，重点检查电源、USB 差分对及高速信号；布线后运行嘉立创 EDA 内置 DRC，并重建敷铜。\n   - 未完成此项前不建议投板。\n\n2. **WARNING — PCB-003：补全 4 层板叠层参数**\n   - 检测到 4 个物理层，但其中 3 层的材质、厚度或介电常数缺失，无法准确核验阻抗。\n   - 建议在「层"
         }
       }
+    },
+    {
+      "vendor": "百度千帆",
+      "model": "ernie-5.5-flash-preview",
+      "status": "PASS",
+      "cases": {
+        "T1": {
+          "passed": true,
+          "latency_ms": 8401,
+          "missing_rules_in_reply": [],
+          "reply_preview": "终审结论：`case1-esp32-typec` 存在 **2 项 CRITICAL**，当前状态 **不建议投板/生产**，需完成 P0 整改并复审。检出规则全部为：**SCH-001、SYNC-001、SCH-003、SCH-004、SCH-006、SMT-002**。\n\n## 整改优先级排序\n\n### P0：必须整改，否则无法投板\n\n1. **SYNC-001：原理图器件未同步至 PCB**\n   - 现象：原理图有 5 个器件，PCB 仅 4 个，缺失 **U2**。\n   - 整改：\n     - 在嘉立创 EDA 中执行「设计 -> 更新/转换原理图到 PCB」。\n     - 确"
+        },
+        "T2": {
+          "passed": true,
+          "latency_ms": 7350,
+          "missing_rules_in_reply": [],
+          "reply_preview": "终审结论：工程 `case2-dcdc-power` 无 CRITICAL 项，具备整改后出板条件；存在 3 项 WARNING 与 1 项 OPTIMIZE，建议按优先级处理后再提交生产/贴片。\n\n整改优先级：\n\n1. P1-1（电气稳定性）：`SCH-003`  \n   - 为 `U1` 的每个电源相关引脚就近补充至少 1 颗 100nF X7R 去耦电容。  \n   - 推荐立创基础库料号：`C14663` / `C1525`。  \n   - 对应待优化对象：`U1`，关联 `c2_u1`。\n\n2. P1-2（工艺/良率）：`PCB-001`  \n   - 定位并修改超细走线 `t_na"
+        },
+        "T3": {
+          "passed": true,
+          "latency_ms": 7518,
+          "missing_rules_in_reply": [],
+          "reply_preview": "## 终审结论\n\n**工程 `case3-4layer-highspeed` 当前不建议直接投板。**  \n该工程为 4 层高速板，包含 USB 2.0 90Ω 差分目标，但预检发现 **1 项 CRITICAL、2 项 WARNING、1 项 OPTIMIZE**。其中 **PCB-001 为投板阻断项**：PCB 尚未完成布线，必须优先整改。\n\n---\n\n## 整改优先级排序\n\n### P0：必须立即整改，否则不可投板\n\n#### **PCB-001：PCB 未完成布线**\n- **问题**：PCB 中已有 4 个封装、2 个焊盘网络，但走线数为 0，过孔数也为 0。\n- **风险**：当"
+        }
+      }
     }
   ]
 }

@@ -33,6 +33,7 @@
 | 月之暗面 | `kimi-k3` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
 | 字节跳动豆包 | `doubao-seed-2-2-turbo-261215` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
 | 阿里云通义千问 | `qwen-plus` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
+| 百度千帆 | `ernie-5.5-flash-preview` | ✅ | ✅ | ✅ | [eval_matrix.md](./eval_out/eval_matrix.md) |
 | OpenAI | `gpt-4.1-mini` | ⬜ 账号余额不足 | ⬜ | ⬜ | — |
 | Anthropic | `claude-sonnet-4-5` | ⬜ 待配置 Key | ⬜ | ⬜ | — |
 

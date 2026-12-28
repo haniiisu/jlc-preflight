@@ -3,7 +3,7 @@
 [![CI](https://github.com/haniiisu/jlc-preflight/actions/workflows/ci.yml/badge.svg)](https://github.com/haniiisu/jlc-preflight/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Dependencies](https://img.shields.io/badge/Dependencies-Zero%20External-brightgreen)
-![Models Verified](https://img.shields.io/badge/Global%20Models%20PASS-6%20Vendors-orange)
+![Models Verified](https://img.shields.io/badge/Global%20Models%20PASS-7%20Vendors-orange)
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛`
 > **参赛赛道**：AI Agent 赛道（跨平台 Agent Skill + 轻量 `.eprj3` 网表拓扑引擎 + 实机 CLI 闭环）
@@ -79,7 +79,7 @@ python scripts/eval_models.py --offline-baseline
 - **T2 (`examples/case2-dcdc-power`)**：高电流 DC-DC 电源模块埋雷版 → 检出 `PCB-001`（`3.5 mil` 超细线宽）、`SMT-001`（`L1` 缺立创编号）、`SCH-003`、`SMT-002`，不误报 `SCH-001`。
 - **T3 (`examples/case3-4layer-highspeed`)**：4 层高速接口板埋雷版 → 检出 `PCB-001`、`PCB-003`（叠层未配置）、`SCH-004`，已配两颗 5.1kΩ 电阻故 `SCH-001` 通过不误报。
 
-## 多模型兼容性实测结果（6 家全球厂商全通过）
+## 多模型兼容性实测结果（7 家全球厂商全通过）
 
 使用同一版本与同一组 `T1–T3` 测试样例实测验证，完整日志与指标归档于 [eval_out/eval_matrix.md](./eval_out/eval_matrix.md) 与 [eval_out/eval_results.json](./eval_out/eval_results.json)：
 
@@ -91,6 +91,7 @@ python scripts/eval_models.py --offline-baseline
 | **智谱 AI** | `glm-4-plus` | ✅ | ✅ | ✅ | **PASS** |
 | **月之暗面** | `kimi-k3` | ✅ | ✅ | ✅ | **PASS** |
 | **字节跳动豆包** | `doubao-seed-2-2-turbo-261215` | ✅ | ✅ | ✅ | **PASS** |
+| **百度千帆** | `ernie-5.5-flash-preview` | ✅ | ✅ | ✅ | **PASS** |
 
 复现命令：`python scripts/eval_models.py --config scripts/models.example.json --out-dir eval_out`
 
