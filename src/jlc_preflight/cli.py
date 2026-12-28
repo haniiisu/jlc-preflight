@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .bridge import BridgeError, JlcEdaBridge
 from .fixer import apply_fix_plan, build_fix_plan
+from .netlist import build_netlist_from_jlceda_json
 from .parser import inspect_eprj3_dir
 from .reviewer import format_markdown, review_eprj3_dir
 
@@ -46,7 +47,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Query official JLCPCB Part Class (Basic/Extended) via live JLCEDA Pro bridge",
     )
-    review_cmd.add_argument("--session", default=None, help="Optional session ID for --live-bom")
+    review_cmd.add_argument(
+        "--live-netlist",
+        action="store_true",
+        help="Fetch live schematic JLCEDA netlist via running editor for pin-level topology checks",
+    )
+    review_cmd.add_argument("--session", default=None, help="Optional session ID for live flags")
 
     fix_cmd = sub.add_parser(
         "fix",
@@ -107,20 +113,29 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "review":
             live_bom = None
-            if args.live_bom:
-                prelim = inspect_eprj3_dir(args.project_dir)
-                lcsc_ids = sorted(
-                    {
-                        c["lcsc_part"].upper()
-                        for doc in prelim["documents"]
-                        if doc["doc_type"] == "SCH_PAGE"
-                        for c in doc["components"]
-                        if c.get("add_into_bom") and c.get("lcsc_part")
-                    }
-                )
+            live_netlist = None
+            if args.live_bom or args.live_netlist:
                 bridge = JlcEdaBridge()
-                live_bom = bridge.lookup_lcsc_parts(lcsc_ids, session_id=args.session)
-            report = review_eprj3_dir(args.project_dir, live_bom_info=live_bom)
+                if args.live_bom:
+                    prelim = inspect_eprj3_dir(args.project_dir)
+                    lcsc_ids = sorted(
+                        {
+                            c["lcsc_part"].upper()
+                            for doc in prelim["documents"]
+                            if doc["doc_type"] == "SCH_PAGE"
+                            for c in doc["components"]
+                            if c.get("add_into_bom") and c.get("lcsc_part")
+                        }
+                    )
+                    live_bom = bridge.lookup_lcsc_parts(lcsc_ids, session_id=args.session)
+                if args.live_netlist:
+                    raw_nl = bridge.get_schematic_netlist(session_id=args.session, fmt="JLCEDA")
+                    live_netlist = build_netlist_from_jlceda_json(raw_nl)
+            report = review_eprj3_dir(
+                args.project_dir,
+                live_bom_info=live_bom,
+                netlist=live_netlist,
+            )
             output = (
                 json.dumps(report.to_dict(), ensure_ascii=False, indent=2)
                 if args.format == "json"

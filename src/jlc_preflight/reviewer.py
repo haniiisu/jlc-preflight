@@ -8,6 +8,12 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .netlist import (
+    NetlistGraph,
+    build_netlist_from_pcb_docs,
+    is_gnd_net,
+    is_power_net,
+)
 from .parser import PRIMARY_DOC_TYPES, ComponentRecord, LogDocument, parse_v3_log_file
 
 # Curated subset of high-frequency JLCPCB SMT Basic Library LCSC part numbers.
@@ -186,17 +192,21 @@ def _collect_schematic_nets(sch_docs: list[LogDocument]) -> set[str]:
 def _review_schematic(
     sch_docs: list[LogDocument],
     sch_comps: list[ComponentRecord],
+    netlist: NetlistGraph | None = None,
 ) -> list[Finding]:
     findings: list[Finding] = []
     if not sch_docs:
         return findings
 
-    # SCH-005: Unwired schematic check
+    has_topology = netlist is not None and not netlist.is_empty()
+    comps_by_desig = {c.designator: c for c in sch_comps}
+
+    # SCH-005: Unwired schematic check (skip if PCB/live netlist already proves electrical connectivity)
     wire_count = sum(
         len(d.by_type("WIRE")) + len(d.by_type("LINE"))
         for d in sch_docs
     )
-    if len(sch_comps) >= 2 and wire_count == 0:
+    if len(sch_comps) >= 2 and wire_count == 0 and not has_topology:
         findings.append(
             Finding(
                 rule_id="SCH-005",
@@ -209,35 +219,85 @@ def _review_schematic(
             )
         )
 
-    # SCH-001: Type-C CC 5.1kΩ pull-down check
+    # SCH-001: Type-C CC 5.1kΩ pull-down check (pin/net topology-aware when netlist available)
     typec_comps = [
         c
         for c in sch_comps
         if any(k in _norm(f"{c.designator} {c.manufacturer_part} {c.value}") for k in ("type-c", "typec", "usb-c", "usbc"))
     ]
     if typec_comps:
-        r_5k1 = [c for c in sch_comps if _is_resistor_value(c, 5.1)]
-        if len(r_5k1) < 2 * len(typec_comps):
-            findings.append(
-                Finding(
-                    rule_id="SCH-001",
-                    stage="schematic",
-                    severity="CRITICAL",
-                    title="Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻",
-                    detail=(
-                        f"检测到 {len(typec_comps)} 个 Type-C 接口（{', '.join(c.designator for c in typec_comps)}），"
-                        f"但原理图中仅找到 {len(r_5k1)} 颗 5.1kΩ 电阻。UFP 受电端要求 CC1 与 CC2 各自独立接 5.1kΩ 下拉至 GND。"
-                    ),
-                    suggestion="为每个 Type-C 接口的 CC1、CC2 分别增加一颗 5.1kΩ（立创基础库推荐 C23186 / C25905）下拉电阻，切勿共用单颗电阻。",
-                    designators=[c.designator for c in typec_comps],
-                    primitive_ids=[c.primitive_id for c in typec_comps],
-                    domain="sch",
+        if has_topology and netlist is not None:
+            for usb in typec_comps:
+                usb_nets = netlist.nets_of(usb.designator)
+                cc_nets = sorted(n for n in usb_nets if "CC" in n.upper())
+                if len(cc_nets) < 2:
+                    findings.append(
+                        Finding(
+                            rule_id="SCH-001",
+                            stage="schematic",
+                            severity="CRITICAL",
+                            title=f"Type-C（{usb.designator}）未检测到独立的 CC1 / CC2 网络（网表级）",
+                            detail=(
+                                f"在网表拓扑中，{usb.designator} 仅关联到 {len(cc_nets)} 个 CC 网络（{cc_nets or '无'}）。"
+                                "若 CC1/CC2 悬空或短接共用同一网络，接入带 E-Marker 芯片的 C-to-C 线缆将无法诱骗 5V 供电。"
+                            ),
+                            suggestion="确保 CC1、CC2 各自独立引出，分别通过一颗独立 5.1kΩ 电阻（C23186 / C25905）下拉至 GND。",
+                            designators=[usb.designator],
+                            primitive_ids=[usb.primitive_id],
+                            domain="sch",
+                        )
+                    )
+                else:
+                    bad_cc: list[str] = []
+                    for cc_net in cc_nets:
+                        r_to_gnd = [
+                            r
+                            for r in netlist.bridging_components(
+                                cc_net, is_gnd_net, comps_by_desig, designator_prefix="R"
+                            )
+                            if _is_resistor_value(r, 5.1)
+                        ]
+                        if not r_to_gnd:
+                            bad_cc.append(cc_net)
+                    if bad_cc:
+                        findings.append(
+                            Finding(
+                                rule_id="SCH-001",
+                                stage="schematic",
+                                severity="CRITICAL",
+                                title=f"Type-C（{usb.designator}）CC 网络未通过 5.1kΩ 电阻下拉至 GND（网表级）",
+                                detail=f"网表拓扑核验发现网络 {', '.join(bad_cc)} 未检测到 5.1kΩ 电阻直连 GND。",
+                                suggestion="为上述每个 CC 网络分别串联一颗 5.1kΩ 下拉电阻到 GND（立创基础库 C23186）。",
+                                designators=[usb.designator],
+                                primitive_ids=[usb.primitive_id],
+                                domain="sch",
+                            )
+                        )
+        else:
+            r_5k1 = [c for c in sch_comps if _is_resistor_value(c, 5.1)]
+            if len(r_5k1) < 2 * len(typec_comps):
+                findings.append(
+                    Finding(
+                        rule_id="SCH-001",
+                        stage="schematic",
+                        severity="CRITICAL",
+                        title="Type-C 接口缺少独立的 5.1kΩ CC 下拉电阻",
+                        detail=(
+                            f"检测到 {len(typec_comps)} 个 Type-C 接口（{', '.join(c.designator for c in typec_comps)}），"
+                            f"但原理图中仅找到 {len(r_5k1)} 颗 5.1kΩ 电阻。UFP 受电端要求 CC1 与 CC2 各自独立接 5.1kΩ 下拉至 GND。"
+                        ),
+                        suggestion="为每个 Type-C 接口的 CC1、CC2 分别增加一颗 5.1kΩ（立创基础库推荐 C23186 / C25905）下拉电阻，切勿共用单颗电阻。",
+                        designators=[c.designator for c in typec_comps],
+                        primitive_ids=[c.primitive_id for c in typec_comps],
+                        domain="sch",
+                    )
                 )
-            )
 
-    # SCH-002: I2C pull-up resistor check
+    # SCH-002: I2C pull-up resistor check (net-level pull-up to power rail when netlist available)
     nets = _collect_schematic_nets(sch_docs)
-    has_i2c_net = any("SDA" in n or "SCL" in n or "I2C" in n for n in nets)
+    if has_topology and netlist is not None:
+        nets |= set(netlist.net_members.keys())
+    i2c_nets = sorted(n for n in nets if any(tok in n.upper() for tok in ("SDA", "SCL")))
     i2c_devices = [
         c
         for c in sch_comps
@@ -246,7 +306,35 @@ def _review_schematic(
             for k in ("ssd1306", "oled", "bmp280", "bme280", "sht30", "sht40", "mpu6050", "at24c", "ina219", "pcf8574", "ads1115")
         )
     ]
-    if has_i2c_net or i2c_devices:
+    if has_topology and netlist is not None and i2c_nets:
+        missing_pullup_nets: list[str] = []
+        for net_name in i2c_nets:
+            if net_name not in netlist.net_members:
+                continue
+            pullups = [
+                r
+                for r in netlist.bridging_components(
+                    net_name, is_power_net, comps_by_desig, designator_prefix="R"
+                )
+                if (v := _parse_resistor_kohm(r)) is not None and 1.5 <= v <= 10.5
+            ]
+            if not pullups:
+                missing_pullup_nets.append(net_name)
+        if missing_pullup_nets:
+            findings.append(
+                Finding(
+                    rule_id="SCH-002",
+                    stage="schematic",
+                    severity="WARNING",
+                    title="I2C 网络未检测到上拉电阻直连电源轨（网表级）",
+                    detail=f"网表拓扑核验发现 I2C 网络 {', '.join(missing_pullup_nets)} 未检测到 1.5kΩ~10kΩ 上拉电阻连接至电源网络（3V3/5V/VCC）。",
+                    suggestion="请在上述每条 I2C 信号线上各加 1 颗 2.2kΩ~4.7kΩ 上拉电阻到逻辑电平电源（基础库 C22837 / C22975）。",
+                    designators=[c.designator for c in i2c_devices],
+                    primitive_ids=[c.primitive_id for c in i2c_devices],
+                    domain="sch",
+                )
+            )
+    elif i2c_nets or i2c_devices:
         pullup_candidates = [
             c
             for c in sch_comps
@@ -270,26 +358,60 @@ def _review_schematic(
                 )
             )
 
-    # SCH-003: IC / MCU decoupling capacitor check (match U1/U2..., exclude USB1)
+    # SCH-003: IC / MCU decoupling capacitor check (power-rail topology-aware when netlist available)
     ics = [c for c in sch_comps if re.match(r"^U\d+", c.designator.upper())]
-    decoupling_caps = [c for c in sch_comps if _is_decoupling_cap(c)]
-    if ics and len(decoupling_caps) < len(ics):
-        findings.append(
-            Finding(
-                rule_id="SCH-003",
-                stage="schematic",
-                severity="WARNING",
-                title="IC / MCU 100nF 去耦电容数量偏少",
-                detail=(
-                    f"检测到 {len(ics)} 颗芯片（{', '.join(c.designator for c in ics)}），"
-                    f"但仅找到 {len(decoupling_caps)} 颗 100nF 去耦电容。"
-                ),
-                suggestion="建议为每颗 IC 的每个电源引脚就近配置至少 1 颗 100nF X7R 去耦电容（立创基础库推荐 C14663 / C1525）。",
-                designators=[c.designator for c in ics],
-                primitive_ids=[c.primitive_id for c in ics],
-                domain="sch",
+    if has_topology and netlist is not None and ics:
+        ic_power_rails: dict[str, list[str]] = {}
+        for ic in ics:
+            for rail in sorted(n for n in netlist.nets_of(ic.designator) if is_power_net(n)):
+                ic_power_rails.setdefault(rail, []).append(ic.designator)
+        uncoupled_rails: list[str] = []
+        affected_ics: list[str] = []
+        for rail, rail_ics in ic_power_rails.items():
+            caps = [
+                c
+                for c in netlist.bridging_components(
+                    rail, is_gnd_net, comps_by_desig, designator_prefix="C"
+                )
+                if _is_decoupling_cap(c)
+            ]
+            if not caps:
+                uncoupled_rails.append(f"{rail}({','.join(rail_ics)})")
+                affected_ics.extend(rail_ics)
+        if uncoupled_rails:
+            uniq_ics = sorted(set(affected_ics))
+            findings.append(
+                Finding(
+                    rule_id="SCH-003",
+                    stage="schematic",
+                    severity="WARNING",
+                    title="芯片供电轨未检测到 100nF 去耦电容接地（网表级）",
+                    detail=f"网表拓扑核验发现以下 IC 供电轨未挂接 100nF 电容至 GND：{'; '.join(uncoupled_rails)}。",
+                    suggestion="在对应 IC 的电源引脚就近添加 100nF X7R 去耦电容（基础库 C14663 / C1525）直连 GND。",
+                    designators=uniq_ics,
+                    primitive_ids=[comps_by_desig[d].primitive_id for d in uniq_ics if d in comps_by_desig],
+                    domain="sch",
+                )
             )
-        )
+    else:
+        decoupling_caps = [c for c in sch_comps if _is_decoupling_cap(c)]
+        if ics and len(decoupling_caps) < len(ics):
+            findings.append(
+                Finding(
+                    rule_id="SCH-003",
+                    stage="schematic",
+                    severity="WARNING",
+                    title="IC / MCU 100nF 去耦电容数量偏少",
+                    detail=(
+                        f"检测到 {len(ics)} 颗芯片（{', '.join(c.designator for c in ics)}），"
+                        f"但仅找到 {len(decoupling_caps)} 颗 100nF 去耦电容。"
+                    ),
+                    suggestion="建议为每颗 IC 的每个电源引脚就近配置至少 1 颗 100nF X7R 去耦电容（立创基础库推荐 C14663 / C1525）。",
+                    designators=[c.designator for c in ics],
+                    primitive_ids=[c.primitive_id for c in ics],
+                    domain="sch",
+                )
+            )
 
     # SCH-004: External interface ESD / TVS protection check
     ext_ifaces = [
@@ -654,6 +776,7 @@ def review_eprj3_dir(
     project_dir: str | Path,
     *,
     live_bom_info: dict[str, dict[str, Any]] | None = None,
+    netlist: NetlistGraph | None = None,
 ) -> ReviewReport:
     """Run Stage 1 (Schematic) + Stage 2 (PCB/DFM/SMT) review on an `.eprj3` folder."""
     root = Path(project_dir).resolve()
@@ -689,10 +812,13 @@ def review_eprj3_dir(
     sch_comps = [c for d in sch_docs for c in d.extract_components()]
     pcb_comps = [c for d in pcb_docs for c in d.extract_components()]
 
-    sch_findings = _review_schematic(sch_docs, sch_comps)
+    resolved_netlist = netlist if (netlist and not netlist.is_empty()) else build_netlist_from_pcb_docs(pcb_docs)
+    sch_findings = _review_schematic(sch_docs, sch_comps, netlist=resolved_netlist)
     pcb_findings, metrics = _review_pcb_and_smt(
         sch_comps, pcb_docs, pcb_comps, live_bom_info=live_bom_info
     )
+    metrics["netlist_source"] = resolved_netlist.source
+    metrics["netlist_net_count"] = len(resolved_netlist.net_members)
 
     severity_order = {"CRITICAL": 0, "WARNING": 1, "OPTIMIZE": 2}
     all_findings = sorted(
@@ -723,6 +849,10 @@ def format_markdown(report: ReviewReport) -> str:
         f"- **PCB 文件**：{', '.join(f'`{f}`' for f in report.pcb_files) or '无'}（共 {report.pcb_component_count} 个封装）",
         f"- **审查结论**：🔴 CRITICAL `{counts['CRITICAL']}` ｜ 🟠 WARNING `{counts['WARNING']}` ｜ 🟢 OPTIMIZE `{counts['OPTIMIZE']}`",
     ]
+    if report.metrics.get("netlist_net_count", 0) > 0:
+        lines.append(
+            f"- **电气网表拓扑**：已启用网表级引脚校验（来源 `{report.metrics.get('netlist_source')}`，共 `{report.metrics.get('netlist_net_count')}` 个网络）"
+        )
     if report.metrics.get("bom_source") == "live_lcsc_api":
         lines.append(
             f"- **嘉立创 SMT 在线核算**：基础库 `{report.metrics.get('bom_basic_count', 0)}` 种 ｜ "
