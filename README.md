@@ -70,6 +70,24 @@ jlc-preflight calc-stackup --stackup JLC04161H-3313 --current-a 2.5
 
 # 6. 运行多模型 AI 深度审板（需先复制 .env.example 为 .env 并填入对应 Key）
 jlc-preflight ai-review examples/case1-esp32-typec --vendor deepseek --format html --out ai_report.html
+
+# 7. 作为原生 MCP Server 启动（可直接挂载至 Google Antigravity / Claude Code / Cursor / Trae）
+jlc-preflight mcp
+```
+
+### 作为原生 MCP Server 挂载（零第三方依赖）
+
+在支持 MCP 的客户端配置中加入以下条目，即可将 `preflight_review`、`preflight_calc_stackup`、`preflight_locate`、`preflight_fix`、`preflight_optimize_bom`、`preflight_validate` 等 7 个工具原生暴露给 AI Agent：
+
+```json
+{
+  "mcpServers": {
+    "jlc-preflight": {
+      "command": "jlc-preflight",
+      "args": ["mcp"]
+    }
+  }
+}
 ```
 
 > 若未执行 `pip install -e .`，也可通过 `$env:PYTHONPATH = "src"; python -m jlc_preflight.cli ...` 直接运行。

@@ -14,6 +14,7 @@ from .bridge import BridgeError, JlcEdaBridge
 from .fixer import apply_fix_plan, build_fix_plan
 from .html_report import render_html_report
 from .impedance import JLC_STACKUPS, build_stackup_recommendations, ipc2221_min_width_mil
+from .mcp_server import serve_stdio
 from .netlist import build_netlist_from_jlceda_json
 from .parser import inspect_eprj3_dir
 from .reviewer import format_markdown, review_eprj3_dir
@@ -132,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("doctor", help="Check local JLCEDA Pro CLI bridge status")
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
+    sub.add_parser("mcp", help="Run JLC-PreFlight as a stdio MCP (Model Context Protocol) server")
 
     val_cmd = sub.add_parser(
         "validate",
@@ -164,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "mcp":
+            return serve_stdio()
+
         if args.command == "inspect":
             result = inspect_eprj3_dir(args.project_dir)
             print(json.dumps(result, ensure_ascii=False, indent=2))
