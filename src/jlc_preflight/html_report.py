@@ -16,7 +16,7 @@ def compute_readiness_score(report: ReviewReport) -> int:
 
 
 def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -> str:
-    """Render a standalone, interactive dark-mode HTML dashboard for a ReviewReport."""
+    """Render a standalone, interactive HTML dashboard with SVG gauge & light/dark toggle."""
     score = compute_readiness_score(report)
     counts = report.summary_counts
     metrics = report.metrics
@@ -28,7 +28,10 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
     else:
         score_color, score_label = "#ef4444", "存在阻塞风险，禁止直接投板"
 
-    # SMT cost card data
+    # SVG circular ring math (r=42, circumference ≈ 263.89)
+    circ = 263.89
+    dash_offset = round(circ * (1.0 - score / 100.0), 2)
+
     bom_source = metrics.get("bom_source", "offline_curated")
     if bom_source == "live_lcsc_api":
         basic_n = int(metrics.get("bom_basic_count", 0))
@@ -43,7 +46,6 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
     total_bom = max(1, basic_n + ext_n)
     basic_pct = int(round(basic_n * 100 / total_bom))
 
-    # Stackup recommendations
     stackup_info: dict[str, Any] = metrics.get("stackup_impedance") or {}
     stackup_meta = stackup_info.get("stackup") or {}
     hs_rules = stackup_info.get("detected_high_speed_rules") or []
@@ -62,7 +64,7 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
             )
     else:
         hs_rows_html = (
-            f"<tr><td colspan='4' style='color:#94a3b8'>未检测到显式高速差分网名；参考值（{html.escape(str(stackup_meta.get('code', 'JLC04161H-3313')))}）："
+            f"<tr><td colspan='4' class='muted'>未检测到显式高速差分网名；参考值（{html.escape(str(stackup_meta.get('code', 'JLC04161H-3313')))}）："
             f"50Ω 单端 <b>{ref_geo.get('single_50ohm_mil', '-')} mil</b> ｜ "
             f"90Ω 差分 <b>{ref_geo.get('diff_90ohm_s6_mil', '-')} mil</b> (S=6mil) ｜ "
             f"100Ω 差分 <b>{ref_geo.get('diff_100ohm_s6_mil', '-')} mil</b></td></tr>"
@@ -78,7 +80,7 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
         )
         locate_html = ""
         if f.primitive_ids:
-            cmd = f"python -m jlc_preflight.cli locate --domain {f.domain} {' '.join(f.primitive_ids[:5])}"
+            cmd = f"jlc-preflight locate --domain {f.domain} {' '.join(f.primitive_ids[:5])}"
             locate_html = (
                 f"<div class='cmd-row'><code>{html.escape(cmd)}</code>"
                 f"<button class='copy-btn' onclick=\"copyCmd(this, {html.escape(repr(cmd))})\">复制定位命令</button></div>"
@@ -115,45 +117,58 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>JLC-PreFlight 终审看板 - {html.escape(report.project_name)}</title>
 <style>
-  :root {{ --bg:#0b1120; --panel:#111827; --border:#1f2937; --text:#e5e7eb; --muted:#94a3b8; --accent:#38bdf8; }}
+  :root {{
+    --bg:#0b1120; --panel:#111827; --card2:#0f172a; --border:#1f2937;
+    --text:#e5e7eb; --heading:#f8fafc; --muted:#94a3b8; --accent:#38bdf8;
+    --code-bg:#020617; --pill-bg:#1e293b; --pill-border:#334155;
+  }}
+  body.light {{
+    --bg:#f8fafc; --panel:#ffffff; --card2:#f1f5f9; --border:#e2e8f0;
+    --text:#334155; --heading:#0f172a; --muted:#64748b; --accent:#0284c7;
+    --code-bg:#f1f5f9; --pill-bg:#e2e8f0; --pill-border:#cbd5e1;
+  }}
   * {{ box-sizing:border-box; }}
-  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }}
+  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; transition:background .2s,color .2s; }}
   .wrap {{ max-width:1120px; margin:0 auto; padding:28px 20px 60px; }}
   header {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; border-bottom:1px solid var(--border); padding-bottom:18px; }}
-  h1 {{ margin:0; font-size:24px; color:#f8fafc; }}
-  .sub {{ color:var(--muted); font-size:13px; margin-top:4px; }}
-  .tag {{ display:inline-block; background:#1e293b; color:var(--accent); border:1px solid #334155; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }}
+  h1 {{ margin:0; font-size:23px; color:var(--heading); }}
+  .sub,.muted {{ color:var(--muted); font-size:13px; margin-top:4px; }}
+  .toolbar {{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }}
+  .tag {{ display:inline-block; background:var(--pill-bg); color:var(--accent); border:1px solid var(--pill-border); padding:5px 12px; border-radius:999px; font-size:12px; font-weight:600; }}
+  .tbtn {{ background:var(--pill-bg); color:var(--heading); border:1px solid var(--pill-border); padding:6px 12px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; }}
+  .tbtn:hover {{ border-color:var(--accent); }}
   .grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-bottom:24px; }}
-  .card {{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }}
-  .card h3 {{ margin:0 0 8px; font-size:13px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }}
-  .big-score {{ font-size:40px; font-weight:800; color:{score_color}; line-height:1.1; }}
-  .bar-bg {{ background:#1f2937; height:10px; border-radius:999px; overflow:hidden; margin:10px 0; }}
+  .card {{ background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:0 4px 16px rgba(0,0,0,.08); }}
+  .card h3 {{ margin:0 0 10px; font-size:12px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }}
+  .gauge-row {{ display:flex; align-items:center; gap:16px; }}
+  .bar-bg {{ background:var(--border); height:10px; border-radius:999px; overflow:hidden; margin:10px 0; }}
   .bar-fill {{ background:linear-gradient(90deg,#10b981,#38bdf8); height:100%; width:{basic_pct}%; }}
-  .panel {{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:20px; }}
-  .panel h2 {{ margin:0 0 14px; font-size:17px; color:#f8fafc; }}
+  .panel {{ background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:20px; }}
+  .panel h2 {{ margin:0 0 14px; font-size:17px; color:var(--heading); }}
   .filters {{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }}
-  .fbtn {{ background:#1e293b; color:var(--text); border:1px solid #334155; padding:6px 14px; border-radius:8px; cursor:pointer; font-size:13px; }}
-  .fbtn.active {{ background:var(--accent); color:#0b1120; font-weight:700; border-color:var(--accent); }}
-  .finding-card {{ border:1px solid var(--border); border-left:4px solid #64748b; border-radius:10px; padding:14px 16px; margin-bottom:12px; background:#0f172a; }}
+  .fbtn {{ background:var(--pill-bg); color:var(--text); border:1px solid var(--pill-border); padding:6px 14px; border-radius:8px; cursor:pointer; font-size:13px; }}
+  .fbtn.active {{ background:var(--accent); color:#ffffff; font-weight:700; border-color:var(--accent); }}
+  .finding-card {{ border:1px solid var(--border); border-left:4px solid #64748b; border-radius:12px; padding:14px 16px; margin-bottom:12px; background:var(--card2); }}
   .sev-critical {{ border-left-color:#ef4444; }}
   .sev-warning {{ border-left-color:#f59e0b; }}
   .sev-optimize {{ border-left-color:#10b981; }}
   .finding-head {{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; }}
   .badge {{ font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; }}
-  .badge-critical {{ background:rgba(239,68,68,.18); color:#fca5a5; }}
-  .badge-warning {{ background:rgba(245,158,11,.18); color:#fcd34d; }}
-  .badge-optimize {{ background:rgba(16,185,129,.18); color:#6ee7b7; }}
+  .badge-critical {{ background:rgba(239,68,68,.18); color:#ef4444; }}
+  .badge-warning {{ background:rgba(245,158,11,.18); color:#d97706; }}
+  .badge-optimize {{ background:rgba(16,185,129,.18); color:#059669; }}
   .rule-id {{ font-family:monospace; color:var(--accent); font-weight:700; font-size:13px; }}
-  .finding-title {{ font-weight:700; color:#f8fafc; }}
-  .chip {{ font-size:12px; background:#1e293b; color:#cbd5e1; padding:2px 8px; border-radius:6px; margin-left:auto; }}
-  .finding-detail,.finding-sugg {{ margin:4px 0; font-size:14px; color:#cbd5e1; }}
-  .cmd-row {{ display:flex; align-items:center; justify-content:space-between; gap:10px; background:#020617; border:1px solid #1e293b; padding:8px 10px; border-radius:8px; margin-top:8px; overflow-x:auto; }}
-  .cmd-row code {{ font-size:12px; color:#7dd3fc; white-space:nowrap; }}
-  .copy-btn {{ background:#1e293b; color:#f8fafc; border:1px solid #334155; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; flex-shrink:0; }}
+  .finding-title {{ font-weight:700; color:var(--heading); }}
+  .chip {{ font-size:12px; background:var(--pill-bg); color:var(--text); padding:2px 8px; border-radius:6px; margin-left:auto; }}
+  .finding-detail,.finding-sugg {{ margin:4px 0; font-size:14px; }}
+  .cmd-row {{ display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--code-bg); border:1px solid var(--border); padding:8px 10px; border-radius:8px; margin-top:8px; overflow-x:auto; }}
+  .cmd-row code {{ font-size:12px; color:var(--accent); white-space:nowrap; }}
+  .copy-btn {{ background:var(--pill-bg); color:var(--heading); border:1px solid var(--pill-border); padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; flex-shrink:0; }}
   table {{ width:100%; border-collapse:collapse; font-size:13px; }}
   th,td {{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); }}
   th {{ color:var(--muted); font-weight:600; }}
-  .ai-box {{ white-space:pre-wrap; font-family:inherit; background:#020617; border:1px solid #1e293b; border-radius:10px; padding:16px; font-size:14px; color:#e2e8f0; margin:0; }}
+  .ai-box {{ white-space:pre-wrap; font-family:inherit; background:var(--code-bg); border:1px solid var(--border); border-radius:10px; padding:16px; font-size:14px; color:var(--text); margin:0; }}
+  @media print {{ .toolbar,.filters,.copy-btn {{ display:none !important; }} body {{ background:#fff; color:#000; }} }}
 </style>
 </head>
 <body>
@@ -163,14 +178,29 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
       <h1>JLC-PreFlight 打板前终审仪表盘 · {html.escape(report.project_name)}</h1>
       <div class="sub">工程路径：{html.escape(report.project_dir)} ｜ 原理图 {report.schematic_component_count} 器件 ｜ PCB {report.pcb_component_count} 封装 ｜ 网表 {metrics.get('netlist_net_count', 0)} 网络（{html.escape(str(metrics.get('netlist_source', 'none')))}）</div>
     </div>
-    <span class="tag">#嘉立创EDA AI生态热身赛</span>
+    <div class="toolbar">
+      <button class="tbtn" onclick="toggleTheme()">🌗 切换明暗主题</button>
+      <button class="tbtn" onclick="window.print()">🖨️ 打印 / 导出 PDF</button>
+      <span class="tag">#嘉立创EDA AI生态热身赛</span>
+    </div>
   </header>
 
   <section class="grid">
     <div class="card">
       <h3>打板就绪度评分</h3>
-      <div class="big-score">{score}<span style="font-size:16px;color:#94a3b8">/100</span></div>
-      <div style="color:{score_color};font-weight:600;font-size:13px;margin-top:4px;">{score_label}</div>
+      <div class="gauge-row">
+        <svg width="96" height="96" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="10"/>
+          <circle cx="50" cy="50" r="42" fill="none" stroke="{score_color}" stroke-width="10"
+                  stroke-dasharray="{circ}" stroke-dashoffset="{dash_offset}" stroke-linecap="round"
+                  transform="rotate(-90 50 50)"/>
+          <text x="50" y="55" text-anchor="middle" font-size="24" font-weight="800" fill="{score_color}">{score}</text>
+        </svg>
+        <div>
+          <div style="color:{score_color};font-weight:700;font-size:15px;">{score_label}</div>
+          <div class="muted">满分 100 分</div>
+        </div>
+      </div>
     </div>
     <div class="card">
       <h3>缺陷统计</h3>
@@ -184,11 +214,11 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
       <h3>嘉立创 SMT 成本拆解（{bom_badge}）</h3>
       <div style="font-size:14px;">基础库 <strong>{basic_n}</strong> 种 ｜ 扩展库 <strong>{ext_n}</strong> 种（{basic_pct}% 基础库）</div>
       <div class="bar-bg"><div class="bar-fill"></div></div>
-      <div style="font-size:13px;color:#fcd34d;">预估扩展库换料费：<strong>¥{fee_cny}</strong></div>
+      <div style="font-size:13px;color:#d97706;">预估扩展库换料费：<strong>¥{fee_cny}</strong></div>
     </div>
     <div class="card">
       <h3>IPC-2221 载流参考（1oz, ΔT=10°C）</h3>
-      <div style="font-size:13px;line-height:1.9;color:#cbd5e1;">
+      <div style="font-size:13px;line-height:1.9;">
         10 mil 走线 ≈ <strong>{amp_ref.get('10mil_A', '-')} A</strong><br/>
         20 mil 走线 ≈ <strong>{amp_ref.get('20mil_A', '-')} A</strong><br/>
         2A 最小线宽 ≈ <strong>{amp_ref.get('min_width_for_2A_mil', '-')} mil</strong>
@@ -220,6 +250,7 @@ def render_html_report(report: ReviewReport, *, ai_summary: str | None = None) -
   </section>
 </div>
 <script>
+function toggleTheme() {{ document.body.classList.toggle('light'); }}
 function filterSev(sev, btn) {{
   document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');

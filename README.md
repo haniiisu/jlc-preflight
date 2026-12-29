@@ -27,10 +27,13 @@ flowchart LR
 
 ## 效果预览
 
-### 1. 真实 4 层 ESP32-C3 工程终审看板（网表级拓扑 + 嘉立创叠层阻抗 + 一键定位）
+### 1. 零命令上手：一键启动本地可视化审板工作台（`jlc-preflight ui` 或双击 `启动工作台.bat`）
+![JLC-PreFlight 本地可视化审板工作台](./docs/web-workbench.png)
+
+### 2. 真实 4 层 ESP32-C3 工程终审看板（SVG 评分环 + 明暗主题切换 + 导出 PDF + 叠层阻抗）
 ![真实 4 层 ESP32-C3 终审仪表盘](./docs/dashboard-real-esp32c3.png)
 
-### 2. 多模型 AI 深度审板 + 打板就绪度评分看板
+### 3. 多模型 AI 深度审板 + 打板就绪度评分看板
 ![AI 深度审板与打板评分看板](./docs/dashboard-ai-review.png)
 
 ## 核心能力
@@ -49,6 +52,14 @@ flowchart LR
 
 ## 安装与快速开始
 
+### 方式一：零门槛可视化工作台（推荐硬件工程师直接使用）
+Windows 用户克隆/下载仓库后直接双击根目录的 **`启动工作台.bat`**，或在终端执行：
+```powershell
+jlc-preflight ui
+```
+浏览器将自动打开 `http://127.0.0.1:8765`，自动发现本机 `.eprj3` 工程，点选按钮即可完成双阶段审板、一键 EDA 高亮定位、确认式补放器件、SMT 降本、叠层阻抗计算、投板签核与 ECO 改版 Diff。
+
+### 方式二：命令行 & Agent Skill / MCP 使用
 ```powershell
 # 1. 克隆仓库并安装命令行入口（零第三方依赖）
 git clone https://github.com/haniiisu/jlc-preflight.git

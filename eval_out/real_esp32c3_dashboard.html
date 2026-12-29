@@ -5,45 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>JLC-PreFlight 终审看板 - real-esp32c3-iot</title>
 <style>
-  :root { --bg:#0b1120; --panel:#111827; --border:#1f2937; --text:#e5e7eb; --muted:#94a3b8; --accent:#38bdf8; }
+  :root {
+    --bg:#0b1120; --panel:#111827; --card2:#0f172a; --border:#1f2937;
+    --text:#e5e7eb; --heading:#f8fafc; --muted:#94a3b8; --accent:#38bdf8;
+    --code-bg:#020617; --pill-bg:#1e293b; --pill-border:#334155;
+  }
+  body.light {
+    --bg:#f8fafc; --panel:#ffffff; --card2:#f1f5f9; --border:#e2e8f0;
+    --text:#334155; --heading:#0f172a; --muted:#64748b; --accent:#0284c7;
+    --code-bg:#f1f5f9; --pill-bg:#e2e8f0; --pill-border:#cbd5e1;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; transition:background .2s,color .2s; }
   .wrap { max-width:1120px; margin:0 auto; padding:28px 20px 60px; }
   header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; border-bottom:1px solid var(--border); padding-bottom:18px; }
-  h1 { margin:0; font-size:24px; color:#f8fafc; }
-  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
-  .tag { display:inline-block; background:#1e293b; color:var(--accent); border:1px solid #334155; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  h1 { margin:0; font-size:23px; color:var(--heading); }
+  .sub,.muted { color:var(--muted); font-size:13px; margin-top:4px; }
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .tag { display:inline-block; background:var(--pill-bg); color:var(--accent); border:1px solid var(--pill-border); padding:5px 12px; border-radius:999px; font-size:12px; font-weight:600; }
+  .tbtn { background:var(--pill-bg); color:var(--heading); border:1px solid var(--pill-border); padding:6px 12px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; }
+  .tbtn:hover { border-color:var(--accent); }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-bottom:24px; }
-  .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }
-  .card h3 { margin:0 0 8px; font-size:13px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
-  .big-score { font-size:40px; font-weight:800; color:#f59e0b; line-height:1.1; }
-  .bar-bg { background:#1f2937; height:10px; border-radius:999px; overflow:hidden; margin:10px 0; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:0 4px 16px rgba(0,0,0,.08); }
+  .card h3 { margin:0 0 10px; font-size:12px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+  .gauge-row { display:flex; align-items:center; gap:16px; }
+  .bar-bg { background:var(--border); height:10px; border-radius:999px; overflow:hidden; margin:10px 0; }
   .bar-fill { background:linear-gradient(90deg,#10b981,#38bdf8); height:100%; width:75%; }
-  .panel { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:20px; }
-  .panel h2 { margin:0 0 14px; font-size:17px; color:#f8fafc; }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:20px; }
+  .panel h2 { margin:0 0 14px; font-size:17px; color:var(--heading); }
   .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
-  .fbtn { background:#1e293b; color:var(--text); border:1px solid #334155; padding:6px 14px; border-radius:8px; cursor:pointer; font-size:13px; }
-  .fbtn.active { background:var(--accent); color:#0b1120; font-weight:700; border-color:var(--accent); }
-  .finding-card { border:1px solid var(--border); border-left:4px solid #64748b; border-radius:10px; padding:14px 16px; margin-bottom:12px; background:#0f172a; }
+  .fbtn { background:var(--pill-bg); color:var(--text); border:1px solid var(--pill-border); padding:6px 14px; border-radius:8px; cursor:pointer; font-size:13px; }
+  .fbtn.active { background:var(--accent); color:#ffffff; font-weight:700; border-color:var(--accent); }
+  .finding-card { border:1px solid var(--border); border-left:4px solid #64748b; border-radius:12px; padding:14px 16px; margin-bottom:12px; background:var(--card2); }
   .sev-critical { border-left-color:#ef4444; }
   .sev-warning { border-left-color:#f59e0b; }
   .sev-optimize { border-left-color:#10b981; }
   .finding-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; }
   .badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; }
-  .badge-critical { background:rgba(239,68,68,.18); color:#fca5a5; }
-  .badge-warning { background:rgba(245,158,11,.18); color:#fcd34d; }
-  .badge-optimize { background:rgba(16,185,129,.18); color:#6ee7b7; }
+  .badge-critical { background:rgba(239,68,68,.18); color:#ef4444; }
+  .badge-warning { background:rgba(245,158,11,.18); color:#d97706; }
+  .badge-optimize { background:rgba(16,185,129,.18); color:#059669; }
   .rule-id { font-family:monospace; color:var(--accent); font-weight:700; font-size:13px; }
-  .finding-title { font-weight:700; color:#f8fafc; }
-  .chip { font-size:12px; background:#1e293b; color:#cbd5e1; padding:2px 8px; border-radius:6px; margin-left:auto; }
-  .finding-detail,.finding-sugg { margin:4px 0; font-size:14px; color:#cbd5e1; }
-  .cmd-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#020617; border:1px solid #1e293b; padding:8px 10px; border-radius:8px; margin-top:8px; overflow-x:auto; }
-  .cmd-row code { font-size:12px; color:#7dd3fc; white-space:nowrap; }
-  .copy-btn { background:#1e293b; color:#f8fafc; border:1px solid #334155; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; flex-shrink:0; }
+  .finding-title { font-weight:700; color:var(--heading); }
+  .chip { font-size:12px; background:var(--pill-bg); color:var(--text); padding:2px 8px; border-radius:6px; margin-left:auto; }
+  .finding-detail,.finding-sugg { margin:4px 0; font-size:14px; }
+  .cmd-row { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--code-bg); border:1px solid var(--border); padding:8px 10px; border-radius:8px; margin-top:8px; overflow-x:auto; }
+  .cmd-row code { font-size:12px; color:var(--accent); white-space:nowrap; }
+  .copy-btn { background:var(--pill-bg); color:var(--heading); border:1px solid var(--pill-border); padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12px; flex-shrink:0; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th,td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); }
   th { color:var(--muted); font-weight:600; }
-  .ai-box { white-space:pre-wrap; font-family:inherit; background:#020617; border:1px solid #1e293b; border-radius:10px; padding:16px; font-size:14px; color:#e2e8f0; margin:0; }
+  .ai-box { white-space:pre-wrap; font-family:inherit; background:var(--code-bg); border:1px solid var(--border); border-radius:10px; padding:16px; font-size:14px; color:var(--text); margin:0; }
+  @media print { .toolbar,.filters,.copy-btn { display:none !important; } body { background:#fff; color:#000; } }
 </style>
 </head>
 <body>
@@ -53,14 +66,29 @@
       <h1>JLC-PreFlight 打板前终审仪表盘 · real-esp32c3-iot</h1>
       <div class="sub">工程路径：C:\Users\LEGION\.gemini\antigravity\scratch\jlc-preflight\examples\real-esp32c3-iot ｜ 原理图 17 器件 ｜ PCB 17 封装 ｜ 网表 11 网络（pcb_pad_net）</div>
     </div>
-    <span class="tag">#嘉立创EDA AI生态热身赛</span>
+    <div class="toolbar">
+      <button class="tbtn" onclick="toggleTheme()">🌗 切换明暗主题</button>
+      <button class="tbtn" onclick="window.print()">🖨️ 打印 / 导出 PDF</button>
+      <span class="tag">#嘉立创EDA AI生态热身赛</span>
+    </div>
   </header>
 
   <section class="grid">
     <div class="card">
       <h3>打板就绪度评分</h3>
-      <div class="big-score">65<span style="font-size:16px;color:#94a3b8">/100</span></div>
-      <div style="color:#f59e0b;font-weight:600;font-size:13px;margin-top:4px;">建议整改后投板</div>
+      <div class="gauge-row">
+        <svg width="96" height="96" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="10"/>
+          <circle cx="50" cy="50" r="42" fill="none" stroke="#f59e0b" stroke-width="10"
+                  stroke-dasharray="263.89" stroke-dashoffset="92.36" stroke-linecap="round"
+                  transform="rotate(-90 50 50)"/>
+          <text x="50" y="55" text-anchor="middle" font-size="24" font-weight="800" fill="#f59e0b">65</text>
+        </svg>
+        <div>
+          <div style="color:#f59e0b;font-weight:700;font-size:15px;">建议整改后投板</div>
+          <div class="muted">满分 100 分</div>
+        </div>
+      </div>
     </div>
     <div class="card">
       <h3>缺陷统计</h3>
@@ -74,11 +102,11 @@
       <h3>嘉立创 SMT 成本拆解（本地高频基础库估算）</h3>
       <div style="font-size:14px;">基础库 <strong>9</strong> 种 ｜ 扩展库 <strong>3</strong> 种（75% 基础库）</div>
       <div class="bar-bg"><div class="bar-fill"></div></div>
-      <div style="font-size:13px;color:#fcd34d;">预估扩展库换料费：<strong>¥60</strong></div>
+      <div style="font-size:13px;color:#d97706;">预估扩展库换料费：<strong>¥60</strong></div>
     </div>
     <div class="card">
       <h3>IPC-2221 载流参考（1oz, ΔT=10°C）</h3>
-      <div style="font-size:13px;line-height:1.9;color:#cbd5e1;">
+      <div style="font-size:13px;line-height:1.9;">
         10 mil 走线 ≈ <strong>0.89 A</strong><br/>
         20 mil 走线 ≈ <strong>1.46 A</strong><br/>
         2A 最小线宽 ≈ <strong>30.76 mil</strong>
@@ -127,7 +155,7 @@
               </div>
               <p class="finding-detail"><strong>问题：</strong>网表拓扑核验发现以下 IC 供电轨未挂接 100nF 电容至 GND：5V(U1)。</p>
               <p class="finding-sugg"><strong>建议：</strong>在对应 IC 的电源引脚就近添加 100nF X7R 去耦电容（基础库 C14663 / C1525）直连 GND。</p>
-              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch 7f4381ad45a1cc9a</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch 7f4381ad45a1cc9a&#x27;)">复制定位命令</button></div>
+              <div class='cmd-row'><code>jlc-preflight locate --domain sch 7f4381ad45a1cc9a</code><button class='copy-btn' onclick="copyCmd(this, &#x27;jlc-preflight locate --domain sch 7f4381ad45a1cc9a&#x27;)">复制定位命令</button></div>
             </div>
             
             <div class="finding-card sev-warning" data-sev="WARNING">
@@ -139,7 +167,7 @@
               </div>
               <p class="finding-detail"><strong>问题：</strong>检测到对外接口 USB1，但原理图中未发现 ESD/TVS 保护器件，热插拔或人体静电易击穿主控 IO。</p>
               <p class="finding-sugg"><strong>建议：</strong>建议在 USB D+/D-/VBUS 或总线接口处就近增加 ESD 保护芯片（如 USBLC6-2SC6 / C7519）。</p>
-              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch 153745860e334c3a</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch 153745860e334c3a&#x27;)">复制定位命令</button></div>
+              <div class='cmd-row'><code>jlc-preflight locate --domain sch 153745860e334c3a</code><button class='copy-btn' onclick="copyCmd(this, &#x27;jlc-preflight locate --domain sch 153745860e334c3a&#x27;)">复制定位命令</button></div>
             </div>
             
             <div class="finding-card sev-warning" data-sev="WARNING">
@@ -151,7 +179,7 @@
               </div>
               <p class="finding-detail"><strong>问题：</strong>检测到 U1（AMS1117）与高瞬态负载 D1, U2 共存。Wi-Fi 发射瞬间电流可达 350mA~500mA，若 5V 输入偏低或散热铜皮不足，易触发掉电重启或过热。</p>
               <p class="finding-sugg"><strong>建议：</strong>确保 3.3V 输出端放置足够储能电容（&gt;=22uF + 100nF）并为 SOT-223 Tab 充分铺铜；更高负载建议升级同步 Buck（如 SY8089 / TPS54302）。</p>
-              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch 7f4381ad45a1cc9a</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch 7f4381ad45a1cc9a&#x27;)">复制定位命令</button></div>
+              <div class='cmd-row'><code>jlc-preflight locate --domain sch 7f4381ad45a1cc9a</code><button class='copy-btn' onclick="copyCmd(this, &#x27;jlc-preflight locate --domain sch 7f4381ad45a1cc9a&#x27;)">复制定位命令</button></div>
             </div>
             
             <div class="finding-card sev-optimize" data-sev="OPTIMIZE">
@@ -163,13 +191,14 @@
               </div>
               <p class="finding-detail"><strong>问题：</strong>BOM 共 12 种立创料号，其中 9 种已命中本地高频基础库，其余 3 种待确认是否为扩展库（可追加 `--live-bom` 联网精确核算换料费）：D1(C114586/WS2812B-B/W), H1(C124375/B-2100S02P-A110), U2(C2934560/ESP32-C3-WROOM-02-N4)。</p>
               <p class="finding-sugg"><strong>建议：</strong>常规阻容、二极管、通用 LDO 优先选用嘉立创 SMT 基础库料号，可将小批量贴片换料费降至最低。</p>
-              <div class='cmd-row'><code>python -m jlc_preflight.cli locate --domain sch 88c31827ccd027ac 00898748791d0046 00eb3ccb159850c9</code><button class='copy-btn' onclick="copyCmd(this, &#x27;python -m jlc_preflight.cli locate --domain sch 88c31827ccd027ac 00898748791d0046 00eb3ccb159850c9&#x27;)">复制定位命令</button></div>
+              <div class='cmd-row'><code>jlc-preflight locate --domain sch 88c31827ccd027ac 00898748791d0046 00eb3ccb159850c9</code><button class='copy-btn' onclick="copyCmd(this, &#x27;jlc-preflight locate --domain sch 88c31827ccd027ac 00898748791d0046 00eb3ccb159850c9&#x27;)">复制定位命令</button></div>
             </div>
             
     </div>
   </section>
 </div>
 <script>
+function toggleTheme() { document.body.classList.toggle('light'); }
 function filterSev(sev, btn) {
   document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');

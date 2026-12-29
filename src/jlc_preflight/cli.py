@@ -20,6 +20,7 @@ from .netlist import build_netlist_from_jlceda_json
 from .parser import inspect_eprj3_dir
 from .reviewer import format_markdown, review_eprj3_dir
 from .signoff import build_signoff_pack, format_signoff_markdown
+from .web_ui import serve_web_ui
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -164,6 +165,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sessions", help="List active JLCEDA Pro editor sessions")
     sub.add_parser("mcp", help="Run JLC-PreFlight as a stdio MCP (Model Context Protocol) server")
 
+    ui_cmd = sub.add_parser("ui", help="Launch local interactive Web Workbench in browser (zero deps)")
+    ui_cmd.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    ui_cmd.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
+    ui_cmd.add_argument("--no-browser", action="store_true", help="Do not auto-open browser")
+
     val_cmd = sub.add_parser(
         "validate",
         help="Validate all .esch2/.epcb2/.epan2 files in an .eprj3 folder via official CLI",
@@ -197,6 +203,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "mcp":
             return serve_stdio()
+
+        if args.command == "ui":
+            return serve_web_ui(
+                host=args.host,
+                port=args.port,
+                open_browser=not args.no_browser,
+            )
 
         if args.command == "inspect":
             result = inspect_eprj3_dir(args.project_dir)
