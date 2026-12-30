@@ -18,7 +18,7 @@ flowchart LR
     L["嘉立创 EDA 专业版<br/>lceda-pro CLI 实时桥接"] <--> B
     B --> C["双阶段确定性审查引擎<br/>14 条规则 + 嘉立创叠层阻抗 + IPC-2221 载流"]
     L <-->|"getByLcscIds 实时查库"| C
-    C --> D["多模型 AI 深度审板<br/>Google / DeepSeek / Qwen / Zhipu / Kimi / Doubao"]
+    C --> D["多模型 AI 深度审板<br/>Google / DeepSeek / Qwen / Zhipu / Kimi / Doubao / 百度千帆"]
     C --> E["交互式 HTML 终审仪表盘<br/>0-100 评分 / SMT 成本 / 一键定位"]
     D --> E
     C --> F["确认式修复闭环<br/>fix --apply 补放基础库器件<br/>optimize-bom --apply-eprj3 降本复检"]
@@ -48,7 +48,7 @@ flowchart LR
    - `fix`：dry-run 预览 + `--apply` 从立创官方库自动补放防呆器件（`SCH-001/002/003/004`）并定位；
    - `optimize-bom`：dry-run 预览 + `--apply-eprj3` 按 V3 `ticket+1` 追加写入基础库平替料号并自动 `Before -> After` 复检清零；
    - `--format html`：一键输出零依赖**交互式打板终审仪表盘**（示例见 [eval_out/demo_dashboard.html](./eval_out/demo_dashboard.html)）；
-   - `ai-review --vendor deepseek|google|qwen|zhipu|kimi|doubao`：主程序直接内置 6 家全球主流大模型深度电路改版建议。
+   - `ai-review --vendor deepseek|google|qwen|zhipu|kimi|doubao|qianfan`：主程序直接内置 7 家实测通过的全球主流大模型深度电路改版建议。
 
 ## 安装与快速开始
 
@@ -66,7 +66,7 @@ git clone https://github.com/haniiisu/jlc-preflight.git
 cd jlc-preflight
 pip install -e .
 
-# 2. 运行全部 18 项单元测试与回归测试
+# 2. 运行全部 26 项单元测试与回归测试
 python -m unittest discover -s tests -v
 
 # 3. 检查本地嘉立创 EDA CLI 桥接状态
@@ -94,7 +94,7 @@ jlc-preflight signoff examples/real-esp32c3-iot
 
 ### 作为原生 MCP Server 挂载（零第三方依赖）
 
-在支持 MCP 的客户端配置中加入以下条目，即可将 `preflight_review`、`preflight_calc_stackup`、`preflight_locate`、`preflight_fix`、`preflight_optimize_bom`、`preflight_validate` 等 7 个工具原生暴露给 AI Agent：
+在支持 MCP 的客户端配置中加入以下条目，即可将 `preflight_review`、`preflight_inspect`、`preflight_calc_stackup`、`preflight_locate`、`preflight_fix`、`preflight_optimize_bom`、`preflight_validate`、`preflight_diff`、`preflight_signoff` 共 9 个工具原生暴露给 AI Agent：
 
 ```json
 {
@@ -118,9 +118,15 @@ jlc-preflight signoff examples/real-esp32c3-iot
 python scripts/eval_models.py --offline-baseline
 ```
 
-- **T1 (`examples/case1-esp32-typec`)**：ESP32 + Type-C 开发板埋雷版 → 检出 `SCH-001`、`SCH-003`、`SCH-004`、`SCH-006`、`SYNC-001`、`SMT-002`，`fix` 生成 `C23186` × 2 + `C7519` × 1 修复计划。
-- **T2 (`examples/case2-dcdc-power`)**：高电流 DC-DC 电源模块埋雷版 → 检出 `PCB-001`（`3.5 mil` 超细线宽）、`SMT-001`（`L1` 缺立创编号）、`SCH-003`、`SMT-002`，不误报 `SCH-001`。
-- **T3 (`examples/case3-4layer-highspeed`)**：4 层高速接口板埋雷版 → 检出 `PCB-001`、`PCB-003`（叠层未配置）、`SCH-004`，已配两颗 5.1kΩ 电阻故 `SCH-001` 通过不误报。
+- **T1 (`examples/case1-esp32-typec`)**：ESP32 + Type-C 开发板埋雷版
+  - 运行命令：`jlc-preflight review examples/case1-esp32-typec` 与 `jlc-preflight fix examples/case1-esp32-typec`
+  - 预期结果：检出 `SCH-001`、`SCH-003`、`SCH-004`、`SCH-006`、`SYNC-001`、`SMT-002`；`fix` 默认 dry-run 生成 `C23186` × 2 + `C7519` × 1 修复计划。
+- **T2 (`examples/case2-dcdc-power`)**：高电流 DC-DC 电源模块埋雷版
+  - 运行命令：`jlc-preflight review examples/case2-dcdc-power`
+  - 预期结果：检出 `PCB-001`（`3.5 mil` 超细功率走线）、`SMT-001`（`L1` 缺立创编号）、`SCH-003`、`SMT-002`，且不误报 `SCH-001`。
+- **T3 (`examples/case3-4layer-highspeed`)**：4 层高速接口板埋雷版
+  - 运行命令：`jlc-preflight review examples/case3-4layer-highspeed`
+  - 预期结果：检出 `PCB-001`、`PCB-003`（4 层叠层未配置）、`SCH-004`，已配两颗 5.1kΩ 电阻故 `SCH-001` 通过不误报。
 - **完整真机演示工程 (`examples/real-esp32c3-iot`)**：包含完整内嵌符号/封装/11 条真实网络的 4 层 ESP32-C3 + Type-C 工程，可直接在嘉立创 EDA 专业版中打开（`jlc-preflight validate examples/real-esp32c3-iot --lenient` 全通过），交互式终审看板见 [eval_out/real_esp32c3_dashboard.html](./eval_out/real_esp32c3_dashboard.html)。
 
 ## 多模型兼容性实测结果（7 家全球厂商全通过）
