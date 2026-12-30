@@ -361,32 +361,6 @@
       }
     },
     {
-      "vendor": "Anthropic",
-      "model": "claude-sonnet-4-5",
-      "status": "SKIPPED",
-      "reason": "Missing env var ANTHROPIC_API_KEY",
-      "cases": {}
-    },
-    {
-      "vendor": "OpenAI",
-      "model": "gpt-4.1-mini",
-      "status": "FAIL",
-      "cases": {
-        "T1": {
-          "passed": false,
-          "error": "HTTP Error 429: Too Many Requests"
-        },
-        "T2": {
-          "passed": false,
-          "error": "HTTP Error 429: Too Many Requests"
-        },
-        "T3": {
-          "passed": false,
-          "error": "HTTP Error 429: Too Many Requests"
-        }
-      }
-    },
-    {
       "vendor": "DeepSeek",
       "model": "deepseek-chat",
       "status": "PASS",

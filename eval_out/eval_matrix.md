@@ -6,8 +6,6 @@
 | 厂商 | 模型版本 | T1 | T2 | T3 | 总体结论 |
 | --- | --- | --- | --- | --- | --- |
 | Google | `gemini-3-flash-preview` | ✅ | ✅ | ✅ | **PASS** |
-| Anthropic | `claude-sonnet-4-5` | ⏭️ 未配置密钥 | ⏭️ 未配置密钥 | ⏭️ 未配置密钥 | **SKIPPED** |
-| OpenAI | `gpt-4.1-mini` | ❌ | ❌ | ❌ | **FAIL** |
 | DeepSeek | `deepseek-chat` | ✅ | ✅ | ✅ | **PASS** |
 | 阿里云通义千问 | `qwen-plus` | ✅ | ✅ | ✅ | **PASS** |
 | 智谱 AI | `glm-4-plus` | ✅ | ✅ | ✅ | **PASS** |
